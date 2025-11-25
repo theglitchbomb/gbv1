@@ -202,17 +202,16 @@ fn Header(moon_rocks: u32, round: u8, phase: &'static str) -> Element {
     rsx! {
         header { class: "game-header",
             div { class: "header-left",
-                h1 { class: "game-title", "GLITCH BOMB" }
+                h1 { class: "game-title", "GLITCH_BOMB" }
             }
             div { class: "header-center",
                 if round > 0 {
-                    span { class: "round-indicator", "Round {round}/5" }
+                    span { class: "round-indicator", "R{round}/5" }
                 }
             }
             div { class: "header-right",
                 div { class: "moon-rocks",
-                    span { class: "moon-rocks-icon", "" }
-                    span { class: "moon-rocks-value", "{moon_rocks}" }
+                    span { class: "moon-rocks-value", "MR:{moon_rocks}" }
                 }
             }
         }
@@ -228,27 +227,24 @@ fn StartScreen(on_start: EventHandler<()>) -> Element {
     rsx! {
         div { class: "start-screen",
             div { class: "start-content",
-                h2 { "Welcome to GLITCH BOMB" }
-                p { class: "game-description",
-                    "A roguelike orb-drawing game where you balance risk and reward."
-                }
+                h2 { "GLITCH BOMB" }
                 div { class: "rules-summary",
-                    h3 { "How to Play:" }
+                    h3 { "RULES" }
                     ul {
-                        li { "Draw orbs from the bag to earn points" }
-                        li { "Reach the milestone to cash out or continue" }
-                        li { "Watch out for bombs - they deal damage!" }
-                        li { "Complete 5 rounds to finish the game" }
-                        li { "Your final Moon Rocks = Your score" }
+                        li { "Draw orbs from bag to earn points" }
+                        li { "Reach milestone: cash out or continue" }
+                        li { "Bombs deal damage and end round" }
+                        li { "Complete 5 rounds to win" }
+                        li { "Final Moon Rocks = Score" }
                     }
                 }
                 div { class: "starting-info",
-                    p { "Starting Moon Rocks: 1,000" }
+                    p { "START: 1000 Moon Rocks" }
                 }
                 button {
                     class: "btn btn-primary btn-large",
                     onclick: move |_| on_start.call(()),
-                    "Start Game"
+                    "START"
                 }
             }
         }
@@ -263,16 +259,16 @@ fn StartScreen(on_start: EventHandler<()>) -> Element {
 fn RoundStartScreen(entry_cost: u32, can_afford: bool, on_start: EventHandler<()>) -> Element {
     rsx! {
         div { class: "round-start-screen",
-            h2 { "Ready to Start?" }
-            p { "Entry cost for Level 1: {entry_cost} Moon Rocks" }
+            h2 { "ROUND START" }
+            p { "LEVEL 1 ENTRY: {entry_cost} MR" }
             if can_afford {
                 button {
                     class: "btn btn-primary",
                     onclick: move |_| on_start.call(()),
-                    "Pay & Start Round"
+                    "START"
                 }
             } else {
-                p { class: "error", "Not enough Moon Rocks!" }
+                p { class: "error", "INSUFFICIENT FUNDS" }
             }
         }
     }
@@ -348,52 +344,49 @@ fn LevelView(
         div { class: "level-view",
             // Level info header
             div { class: "level-header",
-                h2 { "Level {level_num}" }
+                h2 { "LEVEL {level_num}" }
                 div { class: "level-stats-row",
                     div { class: "stat",
-                        span { class: "stat-label", "Chips" }
+                        span { class: "stat-label", "CHIPS:" }
                         span { class: "stat-value chips", "{round_chips}" }
                     }
                 }
             }
 
-            // Main stats grid
+            // Main stats grid - Data focused
             div { class: "stats-grid",
                 div { class: "stat-card points",
-                    div { class: "stat-value", "{points}" }
-                    div { class: "stat-label", "Points" }
+                    div { class: "stat-label", "POINTS" }
+                    div { class: "stat-value", "{points}/{milestone}" }
                     div { class: "progress-bar",
                         div { 
                             class: "progress-fill",
                             style: "width: {progress_pct}%",
                         }
                     }
-                    div { class: "stat-sublabel", "Goal: {milestone}" }
                 }
                 div { class: "stat-card health",
-                    div { class: "stat-value", "{health}" }
-                    div { class: "stat-label", "Health" }
+                    div { class: "stat-label", "HEALTH" }
+                    div { class: "stat-value", "{health}/5" }
                     HealthBar { current: health, max: 5 }
                 }
                 div { class: "stat-card multiplier",
+                    div { class: "stat-label", "MULT" }
                     div { class: "stat-value", "{multiplier:.1}x" }
-                    div { class: "stat-label", "Multiplier" }
                 }
                 div { class: "stat-card orbs",
+                    div { class: "stat-label", "ORBS" }
                     div { class: "stat-value", "{orbs_remaining}" }
-                    div { class: "stat-label", "Orbs Left" }
                 }
             }
 
-            // Last drawn orb display
+            // Last drawn orb display - Data focused
             if let Some(draw) = last_draw {
                 div { class: "last-draw",
-                    h3 { "Last Draw:" }
+                    h3 { "LAST DRAW" }
                     OrbDisplay { orb: draw.orb.orb }
                     div { class: "draw-result",
-                        span { "Points: {draw.points_after.value()}" }
-                        span { " | Health: {draw.health_after.value()}" }
-                        span { " | Mult: {draw.multiplier_after.value():.1}x" }
+                        "PTS: {draw.points_after.value()} | HP: {draw.health_after.value()} | MULT: {draw.multiplier_after.value():.1}x"
                     }
                 }
             }
@@ -402,44 +395,44 @@ fn LevelView(
             div { class: "action-buttons",
                 if is_dead {
                     div { class: "game-over-message death",
-                        h3 { "YOU DIED!" }
-                        p { "Your health reached 0. Round lost!" }
+                        h3 { "DEAD" }
+                        p { "Health 0 - Round Lost" }
                     }
                 } else if is_depleted {
                     div { class: "game-over-message depleted",
-                        h3 { "BAG DEPLETED!" }
-                        p { "Ran out of orbs before reaching milestone. Round lost!" }
+                        h3 { "BAG EMPTY" }
+                        p { "No orbs left - Round Lost" }
                     }
                 } else if at_milestone {
                     div { class: "milestone-reached",
-                        h3 { "MILESTONE REACHED!" }
-                        p { "You earned {points} points!" }
+                        h3 { "MILESTONE!" }
+                        p { "EARNED: {points} PTS" }
                         div { class: "milestone-choices",
                             div { class: "choice-card cash-out",
-                                h4 { "Cash Out" }
-                                p { "Convert points to Moon Rocks" }
-                                p { class: "reward", "+{points} Moon Rocks" }
+                                h4 { "CASH OUT" }
+                                p { "Convert to Moon Rocks" }
+                                p { class: "reward", "+{points} MR" }
                                 button {
                                     class: "btn btn-success",
                                     onclick: move |_| on_cash_out.call(()),
-                                    "Cash Out"
+                                    "CASH OUT"
                                 }
                             }
                             if !is_final_level {
                                 div { class: "choice-card continue",
-                                    h4 { "Continue" }
-                                    p { "Convert points to Glitch Chips" }
-                                    p { class: "reward", "+{points} Chips" }
+                                    h4 { "CONTINUE" }
+                                    p { "Convert to Chips" }
+                                    p { class: "reward", "+{points} CHIPS" }
                                     button {
                                         class: "btn btn-primary",
                                         onclick: move |_| on_continue.call(()),
-                                        "Continue to Level {level_num + 1}"
+                                        "CONTINUE"
                                     }
                                 }
                             } else {
                                 div { class: "choice-card continue disabled",
-                                    h4 { "Final Level!" }
-                                    p { "This is level 7 - you must cash out" }
+                                    h4 { "FINAL LEVEL" }
+                                    p { "Must cash out (Level 7)" }
                                 }
                             }
                         }
@@ -448,7 +441,7 @@ fn LevelView(
                     button {
                         class: "btn btn-primary btn-large draw-btn",
                         onclick: move |_| on_draw.call(()),
-                        "Draw Orb"
+                        "DRAW"
                     }
                 }
             }
@@ -479,20 +472,19 @@ fn HealthBar(current: u8, max: u8) -> Element {
 
 #[component]
 fn OrbDisplay(orb: Orb) -> Element {
-    let (class_name, icon, label, value) = match orb {
-        Orb::Bomb(dmg) => ("orb bomb", "", "BOMB", format!("-{} HP", dmg)),
-        Orb::Point(pts) => ("orb point", "", "POINTS", format!("+{}", pts)),
-        Orb::Health(heal) => ("orb health", "", "HEALTH", format!("+{}", heal)),
-        Orb::Multiplier(mult) => ("orb multiplier", "", "MULT", format!("+{:.1}x", mult)),
-        Orb::PointsPerAnyOrb(val) => ("orb special", "", "PTS/ORB", format!("{}x orbs", val)),
-        Orb::PointsPerBombPulled(val) => ("orb special", "", "PTS/BOMB", format!("{}x bombs", val)),
-        Orb::GlitchChips(chips) => ("orb chips", "", "CHIPS", format!("+{}", chips)),
-        Orb::MoonRocks(rocks) => ("orb moonrocks", "", "MR", format!("+{}", rocks)),
+    let (class_name, label, value) = match orb {
+        Orb::Bomb(dmg) => ("orb bomb", "BOMB", format!("-{} HP", dmg)),
+        Orb::Point(pts) => ("orb point", "PTS", format!("+{}", pts)),
+        Orb::Health(heal) => ("orb health", "HP", format!("+{}", heal)),
+        Orb::Multiplier(mult) => ("orb multiplier", "MULT", format!("+{:.1}x", mult)),
+        Orb::PointsPerAnyOrb(val) => ("orb special", "PTS/ORB", format!("{}x", val)),
+        Orb::PointsPerBombPulled(val) => ("orb special", "PTS/BOMB", format!("{}x", val)),
+        Orb::GlitchChips(chips) => ("orb chips", "CHIPS", format!("+{}", chips)),
+        Orb::MoonRocks(rocks) => ("orb moonrocks", "MR", format!("+{}", rocks)),
     };
 
     rsx! {
         div { class: "{class_name}",
-            span { class: "orb-icon", "{icon}" }
             div { class: "orb-info",
                 span { class: "orb-label", "{label}" }
                 span { class: "orb-value", "{value}" }
@@ -524,13 +516,12 @@ fn ShopView(
                 h2 { "SHOP" }
                 div { class: "shop-currency",
                     span { class: "chips-display",
-                        span { class: "chip-icon", "" }
-                        span { "{available_chips}" }
+                        span { "CHIPS: {available_chips}" }
                     }
                 }
             }
 
-            p { class: "shop-hint", "Purchase orbs to add to your bag for future levels" }
+            p { class: "shop-hint", "Purchase orbs for future levels" }
 
             // Shop tiers
             for tier in ShopTier::all() {
@@ -548,19 +539,17 @@ fn ShopView(
             // Exit shop button
             div { class: "shop-footer",
                 div { class: "next-level-info",
-                    p { "Next Level: {next_level}" }
-                    p { "Entry Cost: {next_level_cost} Moon Rocks" }
+                    p { "LEVEL: {next_level} | COST: {next_level_cost} MR | HAVE: {moon_rocks} MR" }
                 }
                 if can_afford_next_level {
                     button {
                         class: "btn btn-primary",
                         onclick: move |_| on_exit.call(()),
-                        "Exit Shop & Start Level {next_level}"
+                        "START LEVEL {next_level}"
                     }
                 } else {
                     div { class: "error",
-                        p { "Cannot afford next level entry!" }
-                        p { "Need {next_level_cost} Moon Rocks, have {moon_rocks}" }
+                        p { "CANNOT AFFORD - Need {next_level_cost}, have {moon_rocks}" }
                     }
                 }
             }
@@ -639,19 +628,19 @@ fn RoundCompleteScreen(
 ) -> Element {
     rsx! {
         div { class: "round-complete-screen",
-            h2 { "Round Complete!" }
+            h2 { "ROUND COMPLETE" }
             div { class: "round-summary",
-                p { "Cashed out at Level {level}" }
-                p { class: "earnings", "+{moon_rocks_earned} Moon Rocks" }
+                p { "CASHED OUT: Level {level}" }
+                p { class: "earnings", "EARNED: +{moon_rocks_earned} MR" }
                 p { class: if net >= 0 { "net positive" } else { "net negative" },
-                    "Net: {net:+}"
+                    "NET: {net:+}"
                 }
             }
             if !is_final_round {
                 button {
                     class: "btn btn-primary",
                     onclick: move |_| on_next.call(()),
-                    "Start Next Round"
+                    "NEXT ROUND"
                 }
             }
         }
@@ -672,17 +661,17 @@ fn RoundLostScreen(
 ) -> Element {
     rsx! {
         div { class: "round-lost-screen",
-            h2 { "Round Lost!" }
+            h2 { "ROUND LOST" }
             div { class: "round-summary",
-                p { "Lost at Level {level}" }
-                p { class: "reason", "Reason: {reason}" }
-                p { class: "net negative", "Net: {net}" }
+                p { "LOST AT: Level {level}" }
+                p { class: "reason", "REASON: {reason}" }
+                p { class: "net negative", "NET: {net}" }
             }
             if !is_final_round {
                 button {
                     class: "btn btn-primary",
                     onclick: move |_| on_next.call(()),
-                    "Start Next Round"
+                    "NEXT ROUND"
                 }
             }
         }
@@ -702,13 +691,13 @@ fn BetweenRoundsScreen(
 ) -> Element {
     rsx! {
         div { class: "between-rounds-screen",
-            h2 { "Round {completed_round} Complete!" }
-            p { "Current Moon Rocks: {moon_rocks}" }
-            p { "Ready for Round {next_round}?" }
+            h2 { "ROUND {completed_round} COMPLETE" }
+            p { "MOON ROCKS: {moon_rocks} MR" }
+            p { "ROUND {next_round}" }
             button {
                 class: "btn btn-primary",
                 onclick: move |_| on_start.call(()),
-                "Start Round {next_round}"
+                "START"
             }
         }
     }
@@ -727,49 +716,49 @@ fn GameOverScreen(
 ) -> Element {
     rsx! {
         div { class: "game-over-screen",
-            h2 { if is_eligible { "GAME COMPLETE!" } else { "GAME OVER" } }
+            h2 { if is_eligible { "GAME COMPLETE" } else { "BANKRUPT" } }
             
             div { class: "final-score",
-                span { class: "score-label", "Final Score" }
+                span { class: "score-label", "FINAL SCORE" }
                 span { class: "score-value", "{final_score}" }
-                span { class: "score-unit", "Moon Rocks" }
+                span { class: "score-unit", "MOON ROCKS" }
             }
 
             if is_eligible {
-                p { class: "eligible-notice", "Eligible for Leaderboard!" }
+                p { class: "eligible-notice", "LEADERBOARD ELIGIBLE" }
             } else {
-                p { class: "ineligible-notice", "Not eligible for leaderboard (bankrupt)" }
+                p { class: "ineligible-notice", "NOT ELIGIBLE (BANKRUPT)" }
             }
 
             div { class: "game-stats",
-                h3 { "Statistics" }
+                h3 { "STATS" }
                 div { class: "stats-list",
                     div { class: "stat-row",
-                        span { "Rounds Completed:" }
+                        span { "Rounds:" }
                         span { "{stats.rounds_completed}" }
                     }
                     div { class: "stat-row",
-                        span { "Total Levels:" }
+                        span { "Levels:" }
                         span { "{stats.total_levels_completed}" }
                     }
                     div { class: "stat-row",
-                        span { "Total Points:" }
+                        span { "Total Pts:" }
                         span { "{stats.total_points_earned}" }
                     }
                     div { class: "stat-row",
-                        span { "Orbs Drawn:" }
+                        span { "Orbs:" }
                         span { "{stats.total_orbs_drawn}" }
                     }
                     div { class: "stat-row",
-                        span { "Shop Purchases:" }
+                        span { "Purchases:" }
                         span { "{stats.total_shop_purchases}" }
                     }
                     div { class: "stat-row",
-                        span { "Best Round Net:" }
+                        span { "Best Net:" }
                         span { "{stats.best_round_net:+}" }
                     }
                     div { class: "stat-row",
-                        span { "Best Level Points:" }
+                        span { "Best Pts:" }
                         span { "{stats.best_level_points}" }
                     }
                 }
@@ -778,7 +767,7 @@ fn GameOverScreen(
             button {
                 class: "btn btn-primary btn-large",
                 onclick: move |_| on_restart.call(()),
-                "Play Again"
+                "PLAY AGAIN"
             }
         }
     }
@@ -790,22 +779,23 @@ fn GameOverScreen(
 
 const GAME_STYLES: &str = r#"
 :root {
-    --bg-primary: #1a1a2e;
-    --bg-secondary: #16213e;
-    --bg-card: #0f3460;
-    --accent-primary: #e94560;
-    --accent-secondary: #533483;
-    --text-primary: #eee;
-    --text-secondary: #aaa;
-    --success: #00d26a;
-    --warning: #ffc107;
-    --danger: #dc3545;
-    --chips-color: #9d4edd;
-    --moonrocks-color: #f9c74f;
-    --health-color: #00d26a;
-    --bomb-color: #dc3545;
-    --point-color: #4cc9f0;
-    --mult-color: #f72585;
+    --bg-primary: #000000;
+    --bg-secondary: #1a1a1a;
+    --bg-card: #2d2d2d;
+    --accent-primary: #ffffff;
+    --accent-secondary: #cccccc;
+    --text-primary: #e0e0e0;
+    --text-secondary: #808080;
+    --success: #ffffff;
+    --warning: #cccccc;
+    --danger: #ffffff;
+    --chips-color: #b0b0b0;
+    --moonrocks-color: #d0d0d0;
+    --health-color: #a0a0a0;
+    --bomb-color: #606060;
+    --point-color: #c0c0c0;
+    --mult-color: #909090;
+    --border-color: #404040;
 }
 
 * {
@@ -815,14 +805,14 @@ const GAME_STYLES: &str = r#"
 }
 
 body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Courier New', 'Courier', monospace;
     background: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
 }
 
 .game-container {
-    max-width: 800px;
+    max-width: 1000px;
     margin: 0 auto;
     padding: 1rem;
     min-height: 100vh;
@@ -837,40 +827,42 @@ body {
     align-items: center;
     padding: 1rem;
     background: var(--bg-secondary);
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
     margin-bottom: 1rem;
+    font-family: 'Courier New', monospace;
 }
 
 .game-title {
-    font-size: 1.5rem;
-    color: var(--accent-primary);
-    letter-spacing: 2px;
+    font-size: 1.25rem;
+    color: var(--text-primary);
+    letter-spacing: 1px;
+    font-weight: bold;
 }
 
 .round-indicator {
-    background: var(--accent-secondary);
+    background: transparent;
     padding: 0.5rem 1rem;
-    border-radius: 20px;
-    font-weight: bold;
+    border: 1px solid var(--border-color);
+    font-family: 'Courier New', monospace;
 }
 
 .moon-rocks {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: var(--bg-card);
+    background: transparent;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
 }
 
 .moon-rocks-icon {
-    font-size: 1.2rem;
+    font-size: 1rem;
 }
 
 .moon-rocks-value {
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: bold;
-    color: var(--moonrocks-color);
+    color: var(--text-primary);
 }
 
 /* Game Content */
@@ -882,43 +874,45 @@ body {
 
 /* Buttons */
 .btn {
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
     cursor: pointer;
-    font-size: 1rem;
-    font-weight: bold;
-    transition: all 0.2s;
+    font-size: 0.9rem;
+    font-weight: normal;
+    transition: background 0.1s;
+    font-family: 'Courier New', monospace;
+    color: var(--text-primary);
 }
 
 .btn:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    background: var(--bg-card);
+    border-color: var(--text-primary);
 }
 
 .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
     cursor: not-allowed;
 }
 
 .btn-primary {
-    background: var(--accent-primary);
-    color: white;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
 }
 
 .btn-success {
-    background: var(--success);
-    color: white;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
 }
 
 .btn-small {
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
 }
 
 .btn-large {
-    padding: 1rem 2rem;
-    font-size: 1.25rem;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
 }
 
 /* Start Screen */
@@ -930,34 +924,41 @@ body {
 }
 
 .start-content {
-    text-align: center;
-    background: var(--bg-secondary);
+    text-align: left;
+    background: transparent;
     padding: 2rem;
-    border-radius: 16px;
-    max-width: 500px;
+    border: 1px solid var(--border-color);
+    max-width: 600px;
+    font-family: 'Courier New', monospace;
 }
 
 .start-content h2 {
-    color: var(--accent-primary);
+    color: var(--text-primary);
     margin-bottom: 1rem;
+    font-weight: bold;
+    font-size: 1.1rem;
 }
 
 .game-description {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
+    font-size: 0.9rem;
 }
 
 .rules-summary {
     text-align: left;
-    background: var(--bg-card);
+    background: transparent;
     padding: 1rem;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
     margin-bottom: 1.5rem;
+    font-family: 'Courier New', monospace;
 }
 
 .rules-summary h3 {
     margin-bottom: 0.5rem;
-    color: var(--accent-secondary);
+    color: var(--text-primary);
+    font-weight: bold;
+    font-size: 0.95rem;
 }
 
 .rules-summary ul {
@@ -968,40 +969,46 @@ body {
 .rules-summary li {
     padding: 0.25rem 0;
     color: var(--text-secondary);
+    font-size: 0.9rem;
 }
 
 .rules-summary li::before {
-    content: ">";
-    color: var(--accent-primary);
-    margin-right: 0.5rem;
+    content: "> ";
+    color: var(--text-primary);
+    margin-right: 0.25rem;
 }
 
 .starting-info {
     margin-bottom: 1.5rem;
-    color: var(--moonrocks-color);
-    font-weight: bold;
+    color: var(--text-primary);
+    font-weight: normal;
+    font-size: 0.9rem;
 }
 
 /* Level View */
 .level-view {
-    background: var(--bg-secondary);
-    border-radius: 16px;
+    background: transparent;
+    border: 1px solid var(--border-color);
     padding: 1.5rem;
+    font-family: 'Courier New', monospace;
 }
 
 .level-header {
-    text-align: center;
+    text-align: left;
     margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
 }
 
 .level-header h2 {
-    color: var(--accent-primary);
-    font-size: 1.5rem;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    font-weight: bold;
 }
 
 .level-stats-row {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 2rem;
     margin-top: 0.5rem;
 }
@@ -1010,6 +1017,7 @@ body {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    font-size: 0.9rem;
 }
 
 .stat-label {
@@ -1017,7 +1025,7 @@ body {
 }
 
 .stat-value.chips {
-    color: var(--chips-color);
+    color: var(--text-primary);
     font-weight: bold;
 }
 
@@ -1030,21 +1038,24 @@ body {
 }
 
 .stat-card {
-    background: var(--bg-card);
+    background: transparent;
     padding: 1rem;
-    border-radius: 12px;
-    text-align: center;
+    border: 1px solid var(--border-color);
+    text-align: left;
+    font-family: 'Courier New', monospace;
 }
 
 .stat-card .stat-value {
-    font-size: 2rem;
+    font-size: 1.3rem;
     font-weight: bold;
+    color: var(--text-primary);
 }
 
 .stat-card .stat-label {
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
+    margin-top: 0.25rem;
 }
 
 .stat-card .stat-sublabel {
@@ -1053,44 +1064,42 @@ body {
     margin-top: 0.25rem;
 }
 
-.stat-card.points .stat-value { color: var(--point-color); }
-.stat-card.health .stat-value { color: var(--health-color); }
-.stat-card.multiplier .stat-value { color: var(--mult-color); }
+.stat-card.points .stat-value { color: var(--text-primary); }
+.stat-card.health .stat-value { color: var(--text-primary); }
+.stat-card.multiplier .stat-value { color: var(--text-primary); }
 .stat-card.orbs .stat-value { color: var(--text-primary); }
 
 /* Progress Bar */
 .progress-bar {
-    height: 8px;
-    background: var(--bg-primary);
-    border-radius: 4px;
+    height: 4px;
+    background: var(--border-color);
     margin-top: 0.5rem;
     overflow: hidden;
 }
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--point-color), var(--success));
-    border-radius: 4px;
+    background: var(--text-primary);
     transition: width 0.3s ease;
 }
 
 /* Health Bar */
 .health-bar {
     display: flex;
-    justify-content: center;
-    gap: 4px;
+    justify-content: flex-start;
+    gap: 2px;
     margin-top: 0.5rem;
 }
 
 .health-pip {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    border: 2px solid var(--health-color);
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--text-primary);
+    font-family: 'Courier New', monospace;
 }
 
 .health-pip.filled {
-    background: var(--health-color);
+    background: var(--text-primary);
 }
 
 .health-pip.empty {
@@ -1103,12 +1112,14 @@ body {
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border-radius: 8px;
-    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    background: transparent;
+    font-family: 'Courier New', monospace;
 }
 
 .orb-icon {
-    font-size: 1.5rem;
+    font-size: 0.9rem;
+    font-weight: bold;
 }
 
 .orb-info {
@@ -1117,57 +1128,62 @@ body {
 }
 
 .orb-label {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--text-secondary);
     text-transform: uppercase;
 }
 
 .orb-value {
     font-weight: bold;
+    color: var(--text-primary);
+    font-size: 0.9rem;
 }
 
-.orb.bomb { border-left: 4px solid var(--bomb-color); }
-.orb.bomb .orb-value { color: var(--bomb-color); }
+.orb.bomb { border-left: 2px solid var(--text-primary); }
+.orb.bomb .orb-value { color: var(--text-primary); }
 
-.orb.point { border-left: 4px solid var(--point-color); }
-.orb.point .orb-value { color: var(--point-color); }
+.orb.point { border-left: 2px solid var(--text-primary); }
+.orb.point .orb-value { color: var(--text-primary); }
 
-.orb.health { border-left: 4px solid var(--health-color); }
-.orb.health .orb-value { color: var(--health-color); }
+.orb.health { border-left: 2px solid var(--text-primary); }
+.orb.health .orb-value { color: var(--text-primary); }
 
-.orb.multiplier { border-left: 4px solid var(--mult-color); }
-.orb.multiplier .orb-value { color: var(--mult-color); }
+.orb.multiplier { border-left: 2px solid var(--text-primary); }
+.orb.multiplier .orb-value { color: var(--text-primary); }
 
-.orb.special { border-left: 4px solid var(--warning); }
-.orb.special .orb-value { color: var(--warning); }
+.orb.special { border-left: 2px solid var(--text-primary); }
+.orb.special .orb-value { color: var(--text-primary); }
 
-.orb.chips { border-left: 4px solid var(--chips-color); }
-.orb.chips .orb-value { color: var(--chips-color); }
+.orb.chips { border-left: 2px solid var(--text-primary); }
+.orb.chips .orb-value { color: var(--text-primary); }
 
-.orb.moonrocks { border-left: 4px solid var(--moonrocks-color); }
-.orb.moonrocks .orb-value { color: var(--moonrocks-color); }
+.orb.moonrocks { border-left: 2px solid var(--text-primary); }
+.orb.moonrocks .orb-value { color: var(--text-primary); }
 
 /* Last Draw */
 .last-draw {
-    background: var(--bg-card);
+    background: transparent;
     padding: 1rem;
-    border-radius: 12px;
+    border: 1px solid var(--border-color);
     margin-bottom: 1.5rem;
-    text-align: center;
+    text-align: left;
+    font-family: 'Courier New', monospace;
 }
 
 .last-draw h3 {
     margin-bottom: 0.75rem;
     color: var(--text-secondary);
+    font-weight: bold;
+    font-size: 0.9rem;
 }
 
 .last-draw .orb {
-    display: inline-flex;
+    display: flex;
     margin-bottom: 0.5rem;
 }
 
 .draw-result {
-    font-size: 0.875rem;
+    font-size: 0.8rem;
     color: var(--text-secondary);
 }
 
@@ -1178,20 +1194,25 @@ body {
 
 .draw-btn {
     width: 100%;
-    max-width: 300px;
-    padding: 1.5rem;
-    font-size: 1.5rem;
+    max-width: 400px;
+    padding: 1rem;
+    font-size: 1rem;
 }
 
 /* Milestone Reached */
 .milestone-reached {
-    text-align: center;
+    text-align: left;
+    border: 1px solid var(--border-color);
+    padding: 1.5rem;
+    background: transparent;
+    font-family: 'Courier New', monospace;
 }
 
 .milestone-reached h3 {
-    color: var(--success);
-    font-size: 1.5rem;
+    color: var(--text-primary);
+    font-size: 1rem;
     margin-bottom: 0.5rem;
+    font-weight: bold;
 }
 
 .milestone-choices {
@@ -1202,63 +1223,74 @@ body {
 }
 
 .choice-card {
-    background: var(--bg-card);
-    padding: 1.5rem;
-    border-radius: 12px;
+    background: transparent;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    font-family: 'Courier New', monospace;
 }
 
 .choice-card h4 {
     margin-bottom: 0.5rem;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: var(--text-primary);
 }
 
 .choice-card p {
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: 0.8rem;
 }
 
 .choice-card .reward {
     font-weight: bold;
     margin: 0.75rem 0;
+    color: var(--text-primary);
+    font-size: 0.9rem;
 }
 
 .choice-card.cash-out .reward {
-    color: var(--moonrocks-color);
+    color: var(--text-primary);
 }
 
 .choice-card.continue .reward {
-    color: var(--chips-color);
+    color: var(--text-primary);
 }
 
 .choice-card.disabled {
-    opacity: 0.6;
+    opacity: 0.5;
 }
 
 .game-over-message {
-    padding: 2rem;
-    border-radius: 12px;
-    text-align: center;
+    padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    text-align: left;
+    background: transparent;
+    font-family: 'Courier New', monospace;
 }
 
 .game-over-message.death {
-    background: rgba(220, 53, 69, 0.2);
-    border: 2px solid var(--danger);
+    background: transparent;
+    border: 1px solid var(--text-primary);
 }
 
 .game-over-message.depleted {
-    background: rgba(255, 193, 7, 0.2);
-    border: 2px solid var(--warning);
+    background: transparent;
+    border: 1px solid var(--text-primary);
 }
 
 .game-over-message h3 {
-    font-size: 1.5rem;
+    font-size: 1rem;
     margin-bottom: 0.5rem;
+    font-weight: bold;
+    color: var(--text-primary);
 }
 
 /* Shop View */
 .shop-view {
-    background: var(--bg-secondary);
-    border-radius: 16px;
+    background: transparent;
+    border: 1px solid var(--border-color);
     padding: 1.5rem;
+    font-family: 'Courier New', monospace;
 }
 
 .shop-header {
@@ -1266,27 +1298,33 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .shop-header h2 {
-    color: var(--chips-color);
+    color: var(--text-primary);
+    font-weight: bold;
+    font-size: 1.1rem;
 }
 
 .chips-display {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: var(--bg-card);
+    background: transparent;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
     font-weight: bold;
-    color: var(--chips-color);
+    color: var(--text-primary);
+    font-size: 0.9rem;
 }
 
 .shop-hint {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
-    text-align: center;
+    text-align: left;
+    font-size: 0.9rem;
 }
 
 .shop-tier {
@@ -1295,65 +1333,70 @@ body {
 
 .tier-title {
     padding: 0.5rem 1rem;
-    border-radius: 8px;
     margin-bottom: 1rem;
-    font-size: 0.875rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 1px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+    font-weight: bold;
 }
 
 .tier-common .tier-title {
-    background: rgba(170, 170, 170, 0.2);
-    color: #aaa;
+    background: transparent;
+    color: var(--text-secondary);
 }
 
 .tier-rare .tier-title {
-    background: rgba(157, 78, 221, 0.2);
-    color: var(--chips-color);
+    background: transparent;
+    color: var(--text-secondary);
 }
 
 .tier-cosmic .tier-title {
-    background: rgba(249, 199, 79, 0.2);
-    color: var(--moonrocks-color);
+    background: transparent;
+    color: var(--text-secondary);
 }
 
 .shop-items {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 1rem;
 }
 
 .shop-item {
-    background: var(--bg-card);
+    background: transparent;
     padding: 1rem;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    font-family: 'Courier New', monospace;
 }
 
 .shop-item.disabled {
-    opacity: 0.5;
+    opacity: 0.4;
 }
 
 .item-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
 }
 
 .item-name {
     font-weight: bold;
-    font-size: 0.875rem;
+    font-size: 0.8rem;
+    color: var(--text-primary);
 }
 
 .item-price {
-    color: var(--chips-color);
+    color: var(--text-primary);
     font-weight: bold;
+    font-size: 0.85rem;
 }
 
 .item-price::after {
-    content: " chips";
+    content: "";
     font-size: 0.75rem;
     opacity: 0.7;
 }
@@ -1361,18 +1404,19 @@ body {
 .item-description {
     font-size: 0.75rem;
     color: var(--text-secondary);
+    line-height: 1.3;
 }
 
 .item-bought {
     font-size: 0.75rem;
-    color: var(--accent-secondary);
+    color: var(--text-secondary);
 }
 
 .shop-footer {
     margin-top: 2rem;
-    text-align: center;
+    text-align: left;
     padding-top: 1rem;
-    border-top: 1px solid var(--bg-card);
+    border-top: 1px solid var(--border-color);
 }
 
 .next-level-info {
@@ -1381,6 +1425,7 @@ body {
 
 .next-level-info p {
     color: var(--text-secondary);
+    font-size: 0.9rem;
 }
 
 /* Round Complete/Lost Screens */
@@ -1392,33 +1437,37 @@ body {
     align-items: center;
     justify-content: center;
     flex: 1;
-    text-align: center;
+    text-align: left;
 }
 
 .round-summary {
-    background: var(--bg-secondary);
+    background: transparent;
     padding: 2rem;
-    border-radius: 16px;
+    border: 1px solid var(--border-color);
     margin: 1.5rem 0;
+    max-width: 600px;
+    width: 100%;
+    font-family: 'Courier New', monospace;
 }
 
 .earnings {
-    font-size: 1.5rem;
-    color: var(--moonrocks-color);
+    font-size: 1.2rem;
+    color: var(--text-primary);
     font-weight: bold;
     margin: 0.5rem 0;
 }
 
 .net {
-    font-size: 1.25rem;
+    font-size: 1rem;
+    color: var(--text-primary);
 }
 
 .net.positive {
-    color: var(--success);
+    color: var(--text-primary);
 }
 
 .net.negative {
-    color: var(--danger);
+    color: var(--text-primary);
 }
 
 .reason {
@@ -1435,61 +1484,71 @@ body {
 }
 
 .game-over-screen h2 {
-    font-size: 2rem;
-    color: var(--accent-primary);
+    font-size: 1.3rem;
+    color: var(--text-primary);
     margin-bottom: 1.5rem;
+    font-weight: bold;
 }
 
 .final-score {
-    background: var(--bg-secondary);
+    background: transparent;
     padding: 2rem 3rem;
-    border-radius: 16px;
-    text-align: center;
+    border: 1px solid var(--border-color);
+    text-align: left;
     margin-bottom: 1rem;
+    max-width: 600px;
+    width: 100%;
+    font-family: 'Courier New', monospace;
 }
 
 .score-label {
     display: block;
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
     margin-bottom: 0.5rem;
 }
 
 .score-value {
     display: block;
-    font-size: 3rem;
+    font-size: 2rem;
     font-weight: bold;
-    color: var(--moonrocks-color);
+    color: var(--text-primary);
 }
 
 .score-unit {
     display: block;
     color: var(--text-secondary);
+    font-size: 0.9rem;
 }
 
 .eligible-notice {
-    color: var(--success);
+    color: var(--text-primary);
     margin-bottom: 1.5rem;
+    font-size: 0.9rem;
 }
 
 .ineligible-notice {
-    color: var(--danger);
+    color: var(--text-primary);
     margin-bottom: 1.5rem;
+    font-size: 0.9rem;
 }
 
 .game-stats {
-    background: var(--bg-secondary);
+    background: transparent;
     padding: 1.5rem;
-    border-radius: 16px;
+    border: 1px solid var(--border-color);
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
     margin-bottom: 1.5rem;
+    font-family: 'Courier New', monospace;
 }
 
 .game-stats h3 {
     margin-bottom: 1rem;
-    color: var(--text-secondary);
+    color: var(--text-primary);
+    font-weight: bold;
+    font-size: 0.95rem;
 }
 
 .stats-list {
@@ -1502,8 +1561,10 @@ body {
     display: flex;
     justify-content: space-between;
     padding: 0.5rem;
-    background: var(--bg-card);
-    border-radius: 4px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
 }
 
 .stat-row span:first-child {
@@ -1515,25 +1576,29 @@ body {
     position: fixed;
     bottom: 1rem;
     right: 1rem;
-    max-width: 300px;
+    max-width: 350px;
 }
 
 .message {
     background: var(--bg-secondary);
     padding: 0.75rem 1rem;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
     margin-top: 0.5rem;
-    font-size: 0.875rem;
-    border-left: 4px solid var(--accent-primary);
+    font-size: 0.8rem;
+    border-left: 2px solid var(--text-primary);
+    font-family: 'Courier New', monospace;
+    color: var(--text-primary);
 }
 
 /* Error messages */
 .error {
-    color: var(--danger);
-    background: rgba(220, 53, 69, 0.1);
+    color: var(--text-primary);
+    background: transparent;
     padding: 1rem;
-    border-radius: 8px;
-    text-align: center;
+    border: 1px solid var(--text-primary);
+    text-align: left;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
 }
 
 /* Round Start Screen */
@@ -1543,23 +1608,26 @@ body {
     align-items: center;
     justify-content: center;
     flex: 1;
-    text-align: center;
+    text-align: left;
 }
 
 .round-start-screen h2 {
-    color: var(--accent-primary);
+    color: var(--text-primary);
     margin-bottom: 1rem;
+    font-weight: bold;
+    font-size: 1.1rem;
 }
 
 .round-start-screen p {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
+    font-size: 0.9rem;
 }
 
 /* Responsive */
 @media (max-width: 600px) {
     .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: 1fr;
     }
     
     .milestone-choices {
@@ -1573,6 +1641,10 @@ body {
     .game-header {
         flex-direction: column;
         gap: 0.5rem;
+    }
+    
+    .game-container {
+        max-width: 100%;
     }
 }
 "#;
