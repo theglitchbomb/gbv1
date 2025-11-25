@@ -453,7 +453,24 @@ impl RoundState {
 
     /// Get the outcome if complete
     pub fn outcome(&self) -> Option<RoundOutcome> {
-        todo!("Implement outcome extraction")
+        match &self.phase {
+            RoundPhase::Completed(s) => Some(RoundOutcome::CashedOut {
+                level: s.cash_out_level,
+                moon_rocks_earned: s.total_moon_rocks_earned,
+                net: s.net_moon_rocks,
+            }),
+            RoundPhase::ForcedCashOut(s) => Some(RoundOutcome::ForcedCashOut {
+                level: s.cash_out_level,
+                moon_rocks_earned: s.total_moon_rocks_earned,
+                net: s.net_moon_rocks,
+            }),
+            RoundPhase::Lost(s) => Some(RoundOutcome::Lost {
+                level: s.loss_level,
+                reason: s.reason,
+                net: s.net_moon_rocks,
+            }),
+            _ => None,
+        }
     }
 }
 

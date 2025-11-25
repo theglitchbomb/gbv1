@@ -149,12 +149,14 @@ impl OrbBag {
 
     /// Create the starting bag for a new round
     pub fn starting_bag() -> Self {
-        todo!("Implement starting bag creation")
+        Self::from_orbs(starting_orbs())
     }
 
     /// Create a bag from a list of orbs
     pub fn from_orbs(orbs: impl IntoIterator<Item = Orb>) -> Self {
-        todo!("Implement bag creation from orb list")
+        let mut bag = Self::new();
+        bag.add_many(orbs);
+        bag
     }
 
     /// Get the number of orbs in the bag
@@ -169,24 +171,48 @@ impl OrbBag {
 
     /// Add an orb to the bag
     pub fn add(&mut self, orb: Orb) -> OrbId {
-        todo!("Implement add orb")
+        let id = self.next_orb_id();
+        self.orbs.push(OrbInstance::new(id, orb));
+        id
     }
 
     /// Add multiple orbs to the bag
     pub fn add_many(&mut self, orbs: impl IntoIterator<Item = Orb>) {
-        todo!("Implement add many orbs")
+        for orb in orbs {
+            self.add(orb);
+        }
     }
 
     /// Draw a random orb from the bag (removes it)
     /// Returns None if the bag is empty
     pub fn draw_random(&mut self) -> Option<OrbInstance> {
-        todo!("Implement random draw")
+        if self.orbs.is_empty() {
+            return None;
+        }
+        // Use simple random index selection
+        // In a real implementation, you'd use a proper RNG
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+        use std::time::{SystemTime, UNIX_EPOCH};
+        
+        let mut hasher = DefaultHasher::new();
+        let seed = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        seed.hash(&mut hasher);
+        self.next_id.hash(&mut hasher);
+        let hash = hasher.finish();
+        
+        let index = (hash as usize) % self.orbs.len();
+        Some(self.orbs.remove(index))
     }
 
     /// Draw a specific orb by ID (removes it)
     /// Returns None if the orb is not found
     pub fn draw_by_id(&mut self, id: OrbId) -> Option<OrbInstance> {
-        todo!("Implement draw by ID")
+        let index = self.orbs.iter().position(|o| o.id == id)?;
+        Some(self.orbs.remove(index))
     }
 
     /// Peek at all orbs without removing them
@@ -209,7 +235,13 @@ impl OrbBag {
 
     /// Get total damage from all bombs in bag
     pub fn total_bomb_damage(&self) -> u32 {
-        todo!("Implement total bomb damage calculation")
+        self.orbs
+            .iter()
+            .filter_map(|o| match o.orb {
+                Orb::Bomb(damage) => Some(damage as u32),
+                _ => None,
+            })
+            .sum()
     }
 
     /// Clone the bag state (for preview/simulation)
@@ -265,7 +297,9 @@ impl PurchasedOrbs {
 
     /// Create an orb bag with starting orbs + all purchased orbs
     pub fn build_bag(&self) -> OrbBag {
-        todo!("Implement bag building with purchases")
+        let mut bag = OrbBag::starting_bag();
+        bag.add_many(self.orbs.iter().cloned());
+        bag
     }
 
     /// Clear all purchased orbs (for new round)
@@ -306,12 +340,59 @@ impl DrawContext {
 
 /// Create the list of starting orbs for a new round
 pub fn starting_orbs() -> Vec<Orb> {
-    todo!("Implement starting orbs list creation")
+    use crate::config::*;
+    
+    let mut orbs = Vec::with_capacity(STARTING_BAG_SIZE);
+    
+    // Add bombs: 4 bombs with values [1, 1, 2, 3]
+    for &damage in &STARTING_BOMB_VALUES {
+        orbs.push(Orb::Bomb(damage));
+    }
+    
+    // Add point orbs: 3 orbs with value 5 each
+    for &points in &STARTING_POINT_VALUES {
+        orbs.push(Orb::Point(points));
+    }
+    
+    // Add 1 health orb with value 1
+    orbs.push(Orb::Health(STARTING_HEALTH_VALUE));
+    
+    // Add 1 multiplier orb with value 1.0
+    orbs.push(Orb::Multiplier(STARTING_MULTIPLIER_VALUE));
+    
+    // Add 1 points-per-any-orb with value 1
+    orbs.push(Orb::PointsPerAnyOrb(STARTING_POINTS_PER_ANY_ORB_VALUE));
+    
+    // Add 1 points-per-bomb-pulled with value 4
+    orbs.push(Orb::PointsPerBombPulled(STARTING_POINTS_PER_BOMB_PULLED_VALUE));
+    
+    orbs
 }
 
 /// Validate that an orb bag is in a legal state
 pub fn validate_bag(bag: &OrbBag) -> Result<(), BagValidationError> {
-    todo!("Implement bag validation")
+    // Check each orb for valid values
+    for orb_instance in bag.peek_all() {
+        match orb_instance.orb {
+            Orb::Bomb(0) => {
+                return Err(BagValidationError::InvalidOrbValue(
+                    "Bomb damage cannot be 0".to_string(),
+                ));
+            }
+            Orb::Point(0) => {
+                return Err(BagValidationError::InvalidOrbValue(
+                    "Point value cannot be 0".to_string(),
+                ));
+            }
+            Orb::Multiplier(m) if m <= 0.0 => {
+                return Err(BagValidationError::InvalidOrbValue(
+                    "Multiplier must be positive".to_string(),
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// Error type for bag validation

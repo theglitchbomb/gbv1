@@ -419,8 +419,21 @@ impl LevelState {
     }
 
     /// Get the outcome if complete
+    /// Note: This returns None while level is in Drawing phase.
+    /// The outcome is set when player chooses CashOut/Continue, not at milestone.
     pub fn outcome(&self) -> Option<LevelOutcome> {
-        todo!("Implement outcome extraction")
+        match &self.phase {
+            LevelPhase::Drawing(_) => None,
+            LevelPhase::MilestoneReached(_) => None, // Waiting for player decision
+            LevelPhase::Dead(state) => Some(LevelOutcome::Died {
+                points_lost: state.points_at_death,
+                fatal_damage: state.fatal_damage,
+            }),
+            LevelPhase::BagDepleted(state) => Some(LevelOutcome::BagDepleted {
+                points_lost: state.final_points,
+                points_short: state.points_short,
+            }),
+        }
     }
 }
 

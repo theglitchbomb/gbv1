@@ -237,22 +237,33 @@ impl GameController {
 
     /// Start a new game
     pub fn start_game(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement start_game")
+        let result = game::apply_action(self.state.clone(), GameAction::StartGame)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Draw an orb (when in a level)
     pub fn draw_orb(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement draw_orb")
+        let action = GameAction::RoundAction(RoundAction::LevelAction(LevelAction::DrawOrb));
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Cash out (when at milestone)
     pub fn cash_out(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement cash_out")
+        let action = GameAction::RoundAction(RoundAction::LevelAction(LevelAction::CashOut));
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Continue to next level (when at milestone)
     pub fn continue_level(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement continue_level")
+        let action = GameAction::RoundAction(RoundAction::LevelAction(LevelAction::Continue));
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Purchase a shop item
@@ -260,22 +271,30 @@ impl GameController {
         &mut self,
         item_id: shop::ShopItemId,
     ) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement purchase_item")
+        let action = GameAction::RoundAction(RoundAction::ShopPurchase(item_id));
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Exit the shop
     pub fn exit_shop(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement exit_shop")
+        let action = GameAction::RoundAction(RoundAction::ExitShop);
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Start the next round
     pub fn start_next_round(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
-        todo!("Implement start_next_round")
+        let result = game::apply_action(self.state.clone(), GameAction::StartNextRound)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Get available actions
     pub fn available_actions(&self) -> Vec<GameAction> {
-        todo!("Implement available_actions")
+        game::available_actions(&self.state)
     }
 
     /// Get game result (if complete)

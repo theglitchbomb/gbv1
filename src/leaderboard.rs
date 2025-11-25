@@ -154,7 +154,15 @@ impl Leaderboard {
 
     /// Sort the leaderboard and assign ranks
     pub fn sort_and_rank(&mut self) {
-        todo!("Implement sorting and ranking")
+        // Sort entries using the comparison function (higher scores first)
+        self.entries.sort_by(|a, b| a.compare_rank(b));
+        
+        // Assign ranks (1-indexed)
+        for (i, entry) in self.entries.iter_mut().enumerate() {
+            entry.rank = Some((i + 1) as u32);
+        }
+        
+        self.is_sorted = true;
     }
 
     /// Get the top N entries
@@ -231,7 +239,41 @@ pub struct LeaderboardStats {
 
 /// Calculate leaderboard statistics
 pub fn calculate_stats(leaderboard: &Leaderboard) -> LeaderboardStats {
-    todo!("Implement statistics calculation")
+    if leaderboard.entries.is_empty() {
+        return LeaderboardStats::default();
+    }
+    
+    let scores: Vec<u32> = leaderboard.entries.iter().map(|e| e.final_score.value()).collect();
+    let total = scores.len();
+    let highest = *scores.iter().max().unwrap_or(&0);
+    let sum: u64 = scores.iter().map(|s| *s as u64).sum();
+    let average = sum as f64 / total as f64;
+    
+    // Median
+    let mut sorted_scores = scores.clone();
+    sorted_scores.sort();
+    let median = if total % 2 == 0 {
+        (sorted_scores[total / 2 - 1] + sorted_scores[total / 2]) / 2
+    } else {
+        sorted_scores[total / 2]
+    };
+    
+    // Standard deviation
+    let variance: f64 = scores.iter()
+        .map(|s| {
+            let diff = *s as f64 - average;
+            diff * diff
+        })
+        .sum::<f64>() / total as f64;
+    let std_dev = variance.sqrt();
+    
+    LeaderboardStats {
+        total_entries: total,
+        highest_score: highest,
+        average_score: average,
+        median_score: median,
+        score_std_dev: std_dev,
+    }
 }
 
 // =============================================================================
@@ -240,12 +282,45 @@ pub fn calculate_stats(leaderboard: &Leaderboard) -> LeaderboardStats {
 
 /// Calculate what rank a score would achieve on the leaderboard
 pub fn calculate_potential_rank(leaderboard: &mut Leaderboard, result: &GameResult) -> u32 {
-    todo!("Implement potential rank calculation")
+    leaderboard.ensure_sorted();
+    
+    // Count how many entries have a higher score
+    let higher_scores = leaderboard.entries.iter()
+        .filter(|e| {
+            // Compare using the tiebreaker logic
+            match e.final_score.cmp(&result.final_score) {
+                std::cmp::Ordering::Greater => true,
+                std::cmp::Ordering::Less => false,
+                std::cmp::Ordering::Equal => {
+                    match e.best_round_net.cmp(&result.best_round_net) {
+                        std::cmp::Ordering::Greater => true,
+                        std::cmp::Ordering::Less => false,
+                        std::cmp::Ordering::Equal => {
+                            e.best_level_points > result.best_level_points
+                        }
+                    }
+                }
+            }
+        })
+        .count();
+    
+    (higher_scores + 1) as u32
 }
 
 /// Calculate percentile for a given score
 pub fn calculate_percentile(leaderboard: &mut Leaderboard, score: MoonRocks) -> f64 {
-    todo!("Implement percentile calculation")
+    leaderboard.ensure_sorted();
+    
+    if leaderboard.entries.is_empty() {
+        return 100.0; // If empty, the score is in the top percentile
+    }
+    
+    // Count how many entries have a lower score
+    let lower_scores = leaderboard.entries.iter()
+        .filter(|e| e.final_score < score)
+        .count();
+    
+    (lower_scores as f64 / leaderboard.entries.len() as f64) * 100.0
 }
 
 // =============================================================================
@@ -276,7 +351,59 @@ pub fn query_leaderboard<'a>(
     leaderboard: &'a mut Leaderboard,
     query: &LeaderboardQuery,
 ) -> Vec<&'a LeaderboardEntry> {
-    todo!("Implement leaderboard query")
+    leaderboard.ensure_sorted();
+    
+    let mut results: Vec<&'a LeaderboardEntry> = leaderboard.entries.iter()
+        .filter(|e| {
+            // Filter by player ID
+            if let Some(ref player_id) = query.player_id {
+                if e.player_id.as_ref() != Some(player_id) {
+                    return false;
+                }
+            }
+            
+            // Filter by min score
+            if let Some(min) = query.min_score {
+                if e.final_score.value() < min {
+                    return false;
+                }
+            }
+            
+            // Filter by max score
+            if let Some(max) = query.max_score {
+                if e.final_score.value() > max {
+                    return false;
+                }
+            }
+            
+            // Filter by time range
+            if let Some(from) = query.from_time {
+                if e.completed_at < from {
+                    return false;
+                }
+            }
+            
+            if let Some(to) = query.to_time {
+                if e.completed_at > to {
+                    return false;
+                }
+            }
+            
+            true
+        })
+        .collect();
+    
+    // Apply offset
+    if let Some(offset) = query.offset {
+        results = results.into_iter().skip(offset).collect();
+    }
+    
+    // Apply limit
+    if let Some(limit) = query.limit {
+        results = results.into_iter().take(limit).collect();
+    }
+    
+    results
 }
 
 // =============================================================================
@@ -297,12 +424,23 @@ pub enum TimePeriod {
 }
 
 /// Get entries for a specific time period
-pub fn get_entries_for_period(
-    leaderboard: &mut Leaderboard,
+pub fn get_entries_for_period<'a>(
+    leaderboard: &'a mut Leaderboard,
     period: TimePeriod,
     current_time: u64,
-) -> Vec<&LeaderboardEntry> {
-    todo!("Implement time period filtering")
+) -> Vec<&'a LeaderboardEntry> {
+    leaderboard.ensure_sorted();
+    
+    let cutoff_time = match period {
+        TimePeriod::AllTime => 0,
+        TimePeriod::Daily => current_time.saturating_sub(86400), // 24 hours
+        TimePeriod::Weekly => current_time.saturating_sub(604800), // 7 days
+        TimePeriod::Monthly => current_time.saturating_sub(2592000), // 30 days
+    };
+    
+    leaderboard.entries.iter()
+        .filter(|e| e.completed_at >= cutoff_time)
+        .collect()
 }
 
 // =============================================================================
@@ -331,12 +469,51 @@ pub struct LeaderboardEntryData {
 
 /// Convert leaderboard to serializable format
 pub fn to_data(leaderboard: &Leaderboard) -> LeaderboardData {
-    todo!("Implement conversion to data format")
+    use std::time::{SystemTime, UNIX_EPOCH};
+    
+    let entries = leaderboard.entries.iter()
+        .map(|e| LeaderboardEntryData {
+            entry_id: e.entry_id.0,
+            game_id: e.game_id.0,
+            player_id: e.player_id.as_ref().map(|p| p.0.clone()),
+            final_score: e.final_score.value(),
+            best_round_net: e.best_round_net,
+            best_level_points: e.best_level_points,
+            completed_at: e.completed_at,
+        })
+        .collect();
+    
+    let last_updated = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    
+    LeaderboardData {
+        entries,
+        last_updated,
+    }
 }
 
 /// Create leaderboard from serialized data
 pub fn from_data(data: LeaderboardData) -> Leaderboard {
-    todo!("Implement conversion from data format")
+    let entries = data.entries.into_iter()
+        .map(|e| LeaderboardEntry {
+            entry_id: EntryId::new(e.entry_id),
+            game_id: GameId::new(e.game_id),
+            player_id: e.player_id.map(PlayerId::new),
+            final_score: MoonRocks::new(e.final_score),
+            best_round_net: e.best_round_net,
+            best_level_points: e.best_level_points,
+            stats: GameStats::default(), // Stats would need separate storage
+            completed_at: e.completed_at,
+            rank: None,
+        })
+        .collect();
+    
+    Leaderboard {
+        entries,
+        is_sorted: false,
+    }
 }
 
 #[cfg(test)]

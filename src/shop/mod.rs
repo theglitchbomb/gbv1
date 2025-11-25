@@ -60,7 +60,7 @@ impl ShopItemId {
 
 /// Definition of an item available in the shop.
 /// This is the static catalog entry, not the dynamic state.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct ShopItemDef {
     /// Unique identifier
     pub id: ShopItemId,
@@ -108,17 +108,20 @@ pub struct ShopCatalog;
 impl ShopCatalog {
     /// Get all shop items in the catalog
     pub fn all_items() -> &'static [ShopItemDef] {
-        todo!("Implement catalog - return static slice of all 13 items")
+        &SHOP_CATALOG
     }
 
     /// Get items by tier
     pub fn items_by_tier(tier: ShopTier) -> Vec<&'static ShopItemDef> {
-        todo!("Implement tier filtering")
+        SHOP_CATALOG
+            .iter()
+            .filter(|item| item.tier == tier)
+            .collect()
     }
 
     /// Get a specific item by ID
     pub fn get_item(id: ShopItemId) -> Option<&'static ShopItemDef> {
-        todo!("Implement item lookup")
+        SHOP_CATALOG.iter().find(|item| item.id == id)
     }
 
     /// Get the number of items in the catalog
@@ -190,7 +193,14 @@ impl ShopState {
 
     /// Get all items with their current prices
     pub fn get_priced_items(&self) -> Vec<PricedShopItem> {
-        todo!("Implement priced items list")
+        ShopCatalog::all_items()
+            .iter()
+            .map(|item| {
+                let times_purchased = self.purchase_count(item.id);
+                let current_price = self.current_price(item);
+                PricedShopItem::new(item, current_price, times_purchased)
+            })
+            .collect()
     }
 }
 
@@ -301,30 +311,178 @@ pub fn attempt_purchase(
     item_id: ShopItemId,
     chips: GlitchChips,
 ) -> PurchaseResult {
-    todo!("Implement purchase logic")
+    // Find the item in the catalog
+    let item = match ShopCatalog::get_item(item_id) {
+        Some(item) => item,
+        None => return PurchaseResult::ItemNotFound(item_id),
+    };
+    
+    // Calculate current price
+    let price = shop_state.current_price(item);
+    
+    // Check if player can afford it
+    if !chips.can_afford(price) {
+        return PurchaseResult::InsufficientFunds {
+            price,
+            available: chips,
+        };
+    }
+    
+    // Record the purchase (increments price for next time)
+    shop_state.record_purchase(item_id);
+    
+    // Return success with details
+    PurchaseResult::Success {
+        item_id,
+        price_paid: price,
+        remaining_chips: chips.saturating_sub(price),
+        orb_received: item.orb.clone(),
+    }
 }
 
 /// Get all purchasable items (items the player can currently afford)
 pub fn get_affordable_items(shop_state: &ShopState, chips: GlitchChips) -> Vec<PricedShopItem> {
-    todo!("Implement affordable items filter")
+    shop_state
+        .get_priced_items()
+        .into_iter()
+        .filter(|item| item.can_afford(chips))
+        .collect()
 }
 
 /// Get items filtered by tier
 pub fn get_items_by_tier(shop_state: &ShopState, tier: ShopTier) -> Vec<PricedShopItem> {
-    todo!("Implement tier filtered items")
+    shop_state
+        .get_priced_items()
+        .into_iter()
+        .filter(|item| item.item.tier == tier)
+        .collect()
 }
 
 // =============================================================================
 // SHOP ITEM DEFINITIONS - Static catalog data
 // =============================================================================
 
-// Note: These would typically be defined as static constants.
-// For now, we define the structure and the catalog function will build them.
+// =============================================================================
+// STATIC SHOP CATALOG
+// =============================================================================
+
+/// Static shop catalog with all 13 items
+static SHOP_CATALOG: std::sync::LazyLock<Vec<ShopItemDef>> = std::sync::LazyLock::new(|| {
+    vec![
+        // COMMON TIER (7 items)
+        ShopItemDef::new(
+            ShopItemId::new(0),
+            "POINTS +5",
+            "+5 PTS",
+            ShopTier::Common,
+            Orb::Point(5),
+            5,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(1),
+            "POINTS +7",
+            "+7 PTS",
+            ShopTier::Common,
+            Orb::Point(7),
+            8,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(2),
+            "CHIPS +15",
+            "+15 chips",
+            ShopTier::Common,
+            Orb::GlitchChips(15),
+            5,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(3),
+            "MOONROCKS +15",
+            "+15 MR",
+            ShopTier::Common,
+            Orb::MoonRocks(15),
+            8,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(4),
+            "POINTS PER BOMB",
+            "+4 per bomb pulled",
+            ShopTier::Common,
+            Orb::PointsPerBombPulled(4),
+            6,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(5),
+            "HEALTH +1",
+            "+1 HP",
+            ShopTier::Common,
+            Orb::Health(1),
+            9,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(6),
+            "MULTIPLIER +0.5x",
+            "+0.5x mult",
+            ShopTier::Common,
+            Orb::Multiplier(0.5),
+            9,
+        ),
+        // RARE TIER (4 items)
+        ShopItemDef::new(
+            ShopItemId::new(7),
+            "POINTS +8",
+            "+8 PTS",
+            ShopTier::Rare,
+            Orb::Point(8),
+            11,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(8),
+            "POINTS +9",
+            "+9 PTS",
+            ShopTier::Rare,
+            Orb::Point(9),
+            13,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(9),
+            "MULTIPLIER +1.0x",
+            "+1.0x mult",
+            ShopTier::Rare,
+            Orb::Multiplier(1.0),
+            14,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(10),
+            "MULTIPLIER +1.5x",
+            "+1.5x mult",
+            ShopTier::Rare,
+            Orb::Multiplier(1.5),
+            16,
+        ),
+        // COSMIC TIER (2 items)
+        ShopItemDef::new(
+            ShopItemId::new(11),
+            "HEALTH +3",
+            "Gain 3 Health",
+            ShopTier::Cosmic,
+            Orb::Health(3),
+            21,
+        ),
+        ShopItemDef::new(
+            ShopItemId::new(12),
+            "MOONROCKS +40",
+            "+40 MR",
+            ShopTier::Cosmic,
+            Orb::MoonRocks(40),
+            23,
+        ),
+    ]
+});
 
 /// Build the complete shop catalog
 /// Called once at initialization
 pub fn build_catalog() -> Vec<ShopItemDef> {
-    todo!("Implement catalog building - all 13 items")
+    SHOP_CATALOG.clone()
 }
 
 #[cfg(test)]
