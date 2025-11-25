@@ -579,119 +579,69 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
     
     f.render_widget(actions, top_chunks[1]);
 
-    // === BOTTOM LEFT: Orbs remaining in bag ===
-    let bag_text = match &state.phase {
+    // === BOTTOM: Two columns showing exact orb lists ===
+    // Get bag and history data
+    let (bag_orbs, history) = match &state.phase {
         GamePhase::RoundInProgress(rs) => {
             match &rs.round_state.phase {
                 RoundPhase::PlayingLevel(ps) => {
-                    let bag = match &ps.level_state.phase {
-                        LevelPhase::Drawing(ds) => &ds.bag,
-                        LevelPhase::MilestoneReached(ms) => &ms.remaining_bag,
-                        _ => return,
-                    };
-                    
-                    let orbs = bag.peek_all();
-                    let mut lines = vec![
-                        Line::from(format!("{} orbs remaining:", orbs.len())),
-                        Line::from(""),
-                    ];
-                    
-                    // Count orbs by type for a summary view
-                    let mut bomb_count = 0;
-                    let mut bomb_damage = 0u32;
-                    let mut point_count = 0;
-                    let mut point_total = 0u32;
-                    let mut health_count = 0;
-                    let mut mult_count = 0;
-                    let mut other_count = 0;
-                    
-                    for orb_inst in orbs {
-                        match &orb_inst.orb {
-                            crate::orb::Orb::Bomb(d) => { bomb_count += 1; bomb_damage += *d as u32; }
-                            crate::orb::Orb::Point(p) => { point_count += 1; point_total += *p as u32; }
-                            crate::orb::Orb::Health(_) => { health_count += 1; }
-                            crate::orb::Orb::Multiplier(_) => { mult_count += 1; }
-                            _ => { other_count += 1; }
+                    match &ps.level_state.phase {
+                        LevelPhase::Drawing(ds) => {
+                            (ds.bag.peek_all().to_vec(), ds.draw_history.clone())
                         }
+                        LevelPhase::MilestoneReached(ms) => {
+                            (ms.remaining_bag.peek_all().to_vec(), ms.draw_history.clone())
+                        }
+                        _ => (vec![], vec![]),
                     }
-                    
-                    if bomb_count > 0 {
-                        lines.push(Line::from(format!("  Bombs: {} (total {} dmg)", bomb_count, bomb_damage)));
-                    }
-                    if point_count > 0 {
-                        lines.push(Line::from(format!("  Points: {} (total {} pts)", point_count, point_total)));
-                    }
-                    if health_count > 0 {
-                        lines.push(Line::from(format!("  Health: {}", health_count)));
-                    }
-                    if mult_count > 0 {
-                        lines.push(Line::from(format!("  Multiplier: {}", mult_count)));
-                    }
-                    if other_count > 0 {
-                        lines.push(Line::from(format!("  Other: {}", other_count)));
-                    }
-                    
-                    lines
                 }
-                _ => vec![Line::from("No bag data")]
+                _ => (vec![], vec![]),
             }
         }
-        _ => vec![Line::from("No bag data")]
+        _ => (vec![], vec![]),
     };
 
-    let bag_widget = Paragraph::new(bag_text)
-        .block(Block::default().borders(Borders::ALL).title(" Bag (Remaining) "));
+    // === BOTTOM LEFT: Remaining orbs in bag (exact list) ===
+    let mut remaining_lines: Vec<Line> = vec![
+        Line::from(Span::styled(
+            format!("Remaining ({}):", bag_orbs.len()),
+            Style::default().add_modifier(Modifier::BOLD)
+        )),
+    ];
     
-    f.render_widget(bag_widget, bottom_chunks[0]);
-
-    // === BOTTOM RIGHT: Draw history (consumed orbs) ===
-    let history_text = match &state.phase {
-        GamePhase::RoundInProgress(rs) => {
-            match &rs.round_state.phase {
-                RoundPhase::PlayingLevel(ps) => {
-                    let history = match &ps.level_state.phase {
-                        LevelPhase::Drawing(ds) => &ds.draw_history,
-                        LevelPhase::MilestoneReached(ms) => &ms.draw_history,
-                        _ => return,
-                    };
-                    
-                    let mut lines = vec![
-                        Line::from(format!("{} orbs drawn:", history.len())),
-                        Line::from(""),
-                    ];
-                    
-                    // Show last N draws (most recent first)
-                    let max_display = 8;
-                    let start = if history.len() > max_display { history.len() - max_display } else { 0 };
-                    
-                    for (i, record) in history.iter().skip(start).enumerate() {
-                        let orb_str = format_orb(&record.orb.orb);
-                        let effect_str = if record.chips_earned > 0 {
-                            format!("+{}chips", record.chips_earned)
-                        } else if record.moon_rocks_earned > 0 {
-                            format!("+{}MR", record.moon_rocks_earned)
-                        } else {
-                            format!("pts:{} hp:{}", record.points_after.value(), record.health_after.value())
-                        };
-                        lines.push(Line::from(format!("  {}. {} -> {}", start + i + 1, orb_str, effect_str)));
-                    }
-                    
-                    if history.is_empty() {
-                        lines.push(Line::from("  (none yet)"));
-                    }
-                    
-                    lines
-                }
-                _ => vec![Line::from("No history")]
-            }
+    if bag_orbs.is_empty() {
+        remaining_lines.push(Line::from("  (empty)"));
+    } else {
+        for orb_inst in &bag_orbs {
+            remaining_lines.push(Line::from(format!("  {}", format_orb(&orb_inst.orb))));
         }
-        _ => vec![Line::from("No history")]
-    };
+    }
 
-    let history_widget = Paragraph::new(history_text)
-        .block(Block::default().borders(Borders::ALL).title(" Drawn (History) "));
+    let remaining_widget = Paragraph::new(remaining_lines)
+        .block(Block::default().borders(Borders::ALL).title(" Bag (Pullable) "));
     
-    f.render_widget(history_widget, bottom_chunks[1]);
+    f.render_widget(remaining_widget, bottom_chunks[0]);
+
+    // === BOTTOM RIGHT: Consumed orbs (exact list) ===
+    let mut consumed_lines: Vec<Line> = vec![
+        Line::from(Span::styled(
+            format!("Consumed ({}):", history.len()),
+            Style::default().add_modifier(Modifier::BOLD)
+        )),
+    ];
+    
+    if history.is_empty() {
+        consumed_lines.push(Line::from("  (none yet)"));
+    } else {
+        for (i, record) in history.iter().enumerate() {
+            consumed_lines.push(Line::from(format!("  {}. {}", i + 1, format_orb(&record.orb.orb))));
+        }
+    }
+
+    let consumed_widget = Paragraph::new(consumed_lines)
+        .block(Block::default().borders(Borders::ALL).title(" Drawn (Consumed) "));
+    
+    f.render_widget(consumed_widget, bottom_chunks[1]);
 }
 
 /// Format an orb for display
