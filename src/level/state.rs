@@ -337,7 +337,7 @@ impl LevelOutcome {
 // =============================================================================
 
 /// Statistics tracked during a level (for leaderboard).
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct LevelStats {
     /// Total points earned
     pub points_earned: u32,
@@ -387,7 +387,7 @@ impl LevelStats {
 // =============================================================================
 
 /// Complete state for a level, including metadata.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LevelState {
     /// Current level number
     pub level_number: LevelNumber,

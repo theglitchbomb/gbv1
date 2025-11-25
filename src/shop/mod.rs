@@ -60,7 +60,7 @@ impl ShopItemId {
 
 /// Definition of an item available in the shop.
 /// This is the static catalog entry, not the dynamic state.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ShopItemDef {
     /// Unique identifier
     pub id: ShopItemId,
@@ -151,7 +151,7 @@ impl ShopCatalog {
 
 /// Dynamic shop state that tracks purchases and price scaling.
 /// Resets at the start of each round.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ShopState {
     /// Number of times each item has been purchased this round
     /// Used to calculate current price
@@ -216,7 +216,7 @@ impl Default for ShopState {
 
 /// A shop item with its current (scaled) price.
 /// Used for display and purchase decisions.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PricedShopItem {
     /// The item definition
     pub item: &'static ShopItemDef,

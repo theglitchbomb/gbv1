@@ -177,7 +177,7 @@ impl BankruptState {
 
 /// Statistics tracked across the entire game.
 /// Used for leaderboard ranking.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct GameStats {
     /// Final score (Moon Rocks)
     pub final_score: u32,
