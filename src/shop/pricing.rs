@@ -11,7 +11,8 @@ use crate::config::SHOP_PRICE_INCREASE_RATE;
 
 /// Calculate the current price of an item based on purchase count.
 ///
-/// Formula: base_cost * (1.2 ^ purchase_count), rounded up
+/// Formula: Each purchase price is 1.2x the previous price, rounded up.
+/// This compounds from the previous rounded price, not from the base.
 ///
 /// # Arguments
 /// * `base_cost` - The item's base cost
@@ -20,14 +21,11 @@ use crate::config::SHOP_PRICE_INCREASE_RATE;
 /// # Returns
 /// The current price in Glitch Chips
 pub fn calculate_price(base_cost: u32, purchase_count: u32) -> u32 {
-    if purchase_count == 0 {
-        return base_cost;
+    let mut price = base_cost;
+    for _ in 0..purchase_count {
+        price = ((price as f64) * SHOP_PRICE_INCREASE_RATE).ceil() as u32;
     }
-    
-    // Calculate base_cost * (1.2 ^ purchase_count), rounded up
-    let multiplier = SHOP_PRICE_INCREASE_RATE.powi(purchase_count as i32);
-    let price = (base_cost as f64) * multiplier;
-    price.ceil() as u32
+    price
 }
 
 /// Calculate the price after N purchases (for preview)
