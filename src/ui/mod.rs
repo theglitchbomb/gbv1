@@ -485,18 +485,30 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
         None => return,
     };
 
-    // Split into left (stats) and right (bag/actions)
-    let chunks = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+    // Split into top (stats + actions) and bottom (bag + history)
+    let main_chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(12), Constraint::Min(8)])
         .split(area);
 
-    // Left side: Level stats
+    // Top: stats on left, actions on right
+    let top_chunks = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+        .split(main_chunks[0]);
+
+    // Bottom: bag on left, history on right
+    let bottom_chunks = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+        .split(main_chunks[1]);
+
+    // === TOP LEFT: Level stats ===
     let health_bar = format!(
         "Health: {} / {} {}",
         level_summary.health,
         level_summary.max_health,
-        "X".repeat(level_summary.health as usize)
+        "|".repeat(level_summary.health as usize)
     );
     
     let milestone_progress = format!(
@@ -515,8 +527,6 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
         Line::from(health_bar),
         Line::from(milestone_progress),
         Line::from(format!("Multiplier: {:.1}x", level_summary.multiplier)),
-        Line::from(format!("Orbs in bag: {}", level_summary.orbs_remaining)),
-        Line::from(format!("Bombs consumed: {}", level_summary.bombs_consumed)),
         Line::from(""),
         Line::from(format!("Phase: {}", level_summary.phase_name)),
     ];
@@ -524,9 +534,9 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
     let stats = Paragraph::new(stats_text)
         .block(Block::default().borders(Borders::ALL).title(" Level Stats "));
     
-    f.render_widget(stats, chunks[0]);
+    f.render_widget(stats, top_chunks[0]);
 
-    // Right side: Actions
+    // === TOP RIGHT: Actions ===
     let actions_text = match &state.phase {
         GamePhase::RoundInProgress(rs) => {
             match &rs.round_state.phase {
@@ -539,23 +549,20 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
                                 Line::from(""),
                                 Line::from(Span::styled("[Enter/Space/D] Draw Orb", Style::default().add_modifier(Modifier::BOLD))),
                                 Line::from(""),
-                                Line::from("Draw orbs to earn points."),
-                                Line::from("Reach the milestone to cash out or continue."),
-                                Line::from("Watch out for bombs!"),
+                                Line::from("Reach milestone to cash out or continue."),
                             ]
                         }
                         LevelPhase::MilestoneReached(ms) => {
                             let cash_out_value = ms.cash_out_value().value();
                             let continue_value = ms.continue_value().value();
                             vec![
-                                Line::from(""),
                                 Line::from(Span::styled("MILESTONE REACHED!", Style::default().add_modifier(Modifier::BOLD))),
                                 Line::from(""),
                                 Line::from(format!("Cash Out: +{} Moon Rocks", cash_out_value)),
                                 Line::from(format!("Continue: +{} Glitch Chips", continue_value)),
                                 Line::from(""),
-                                Line::from(Span::styled("[C] Cash Out (end round)", Style::default().add_modifier(Modifier::BOLD))),
-                                Line::from(Span::styled("[N/Enter] Continue (shop)", Style::default().add_modifier(Modifier::BOLD))),
+                                Line::from(Span::styled("[C] Cash Out", Style::default().add_modifier(Modifier::BOLD))),
+                                Line::from(Span::styled("[N/Enter] Continue", Style::default().add_modifier(Modifier::BOLD))),
                             ]
                         }
                         _ => vec![Line::from("Level ended")],
@@ -570,7 +577,135 @@ fn draw_level_screen(f: &mut Frame, area: Rect, state: &GameState, app: &App) {
     let actions = Paragraph::new(actions_text)
         .block(Block::default().borders(Borders::ALL).title(" Actions "));
     
-    f.render_widget(actions, chunks[1]);
+    f.render_widget(actions, top_chunks[1]);
+
+    // === BOTTOM LEFT: Orbs remaining in bag ===
+    let bag_text = match &state.phase {
+        GamePhase::RoundInProgress(rs) => {
+            match &rs.round_state.phase {
+                RoundPhase::PlayingLevel(ps) => {
+                    let bag = match &ps.level_state.phase {
+                        LevelPhase::Drawing(ds) => &ds.bag,
+                        LevelPhase::MilestoneReached(ms) => &ms.remaining_bag,
+                        _ => return,
+                    };
+                    
+                    let orbs = bag.peek_all();
+                    let mut lines = vec![
+                        Line::from(format!("{} orbs remaining:", orbs.len())),
+                        Line::from(""),
+                    ];
+                    
+                    // Count orbs by type for a summary view
+                    let mut bomb_count = 0;
+                    let mut bomb_damage = 0u32;
+                    let mut point_count = 0;
+                    let mut point_total = 0u32;
+                    let mut health_count = 0;
+                    let mut mult_count = 0;
+                    let mut other_count = 0;
+                    
+                    for orb_inst in orbs {
+                        match &orb_inst.orb {
+                            crate::orb::Orb::Bomb(d) => { bomb_count += 1; bomb_damage += *d as u32; }
+                            crate::orb::Orb::Point(p) => { point_count += 1; point_total += *p as u32; }
+                            crate::orb::Orb::Health(_) => { health_count += 1; }
+                            crate::orb::Orb::Multiplier(_) => { mult_count += 1; }
+                            _ => { other_count += 1; }
+                        }
+                    }
+                    
+                    if bomb_count > 0 {
+                        lines.push(Line::from(format!("  Bombs: {} (total {} dmg)", bomb_count, bomb_damage)));
+                    }
+                    if point_count > 0 {
+                        lines.push(Line::from(format!("  Points: {} (total {} pts)", point_count, point_total)));
+                    }
+                    if health_count > 0 {
+                        lines.push(Line::from(format!("  Health: {}", health_count)));
+                    }
+                    if mult_count > 0 {
+                        lines.push(Line::from(format!("  Multiplier: {}", mult_count)));
+                    }
+                    if other_count > 0 {
+                        lines.push(Line::from(format!("  Other: {}", other_count)));
+                    }
+                    
+                    lines
+                }
+                _ => vec![Line::from("No bag data")]
+            }
+        }
+        _ => vec![Line::from("No bag data")]
+    };
+
+    let bag_widget = Paragraph::new(bag_text)
+        .block(Block::default().borders(Borders::ALL).title(" Bag (Remaining) "));
+    
+    f.render_widget(bag_widget, bottom_chunks[0]);
+
+    // === BOTTOM RIGHT: Draw history (consumed orbs) ===
+    let history_text = match &state.phase {
+        GamePhase::RoundInProgress(rs) => {
+            match &rs.round_state.phase {
+                RoundPhase::PlayingLevel(ps) => {
+                    let history = match &ps.level_state.phase {
+                        LevelPhase::Drawing(ds) => &ds.draw_history,
+                        LevelPhase::MilestoneReached(ms) => &ms.draw_history,
+                        _ => return,
+                    };
+                    
+                    let mut lines = vec![
+                        Line::from(format!("{} orbs drawn:", history.len())),
+                        Line::from(""),
+                    ];
+                    
+                    // Show last N draws (most recent first)
+                    let max_display = 8;
+                    let start = if history.len() > max_display { history.len() - max_display } else { 0 };
+                    
+                    for (i, record) in history.iter().skip(start).enumerate() {
+                        let orb_str = format_orb(&record.orb.orb);
+                        let effect_str = if record.chips_earned > 0 {
+                            format!("+{}chips", record.chips_earned)
+                        } else if record.moon_rocks_earned > 0 {
+                            format!("+{}MR", record.moon_rocks_earned)
+                        } else {
+                            format!("pts:{} hp:{}", record.points_after.value(), record.health_after.value())
+                        };
+                        lines.push(Line::from(format!("  {}. {} -> {}", start + i + 1, orb_str, effect_str)));
+                    }
+                    
+                    if history.is_empty() {
+                        lines.push(Line::from("  (none yet)"));
+                    }
+                    
+                    lines
+                }
+                _ => vec![Line::from("No history")]
+            }
+        }
+        _ => vec![Line::from("No history")]
+    };
+
+    let history_widget = Paragraph::new(history_text)
+        .block(Block::default().borders(Borders::ALL).title(" Drawn (History) "));
+    
+    f.render_widget(history_widget, bottom_chunks[1]);
+}
+
+/// Format an orb for display
+fn format_orb(orb: &crate::orb::Orb) -> String {
+    match orb {
+        crate::orb::Orb::Bomb(d) => format!("Bomb({})", d),
+        crate::orb::Orb::Point(p) => format!("Pts({})", p),
+        crate::orb::Orb::Health(h) => format!("HP({})", h),
+        crate::orb::Orb::Multiplier(m) => format!("Mult({:.1})", m),
+        crate::orb::Orb::PointsPerAnyOrb(v) => format!("PtsPerOrb({})", v),
+        crate::orb::Orb::PointsPerBombPulled(v) => format!("PtsPerBomb({})", v),
+        crate::orb::Orb::GlitchChips(c) => format!("Chips({})", c),
+        crate::orb::Orb::MoonRocks(m) => format!("MR({})", m),
+    }
 }
 
 fn draw_shop_screen(f: &mut Frame, area: Rect, state: &GameState, app: &mut App) {
