@@ -469,8 +469,6 @@ pub struct LeaderboardEntryData {
 
 /// Convert leaderboard to serializable format
 pub fn to_data(leaderboard: &Leaderboard) -> LeaderboardData {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    
     let entries = leaderboard.entries.iter()
         .map(|e| LeaderboardEntryData {
             entry_id: e.entry_id.0,
@@ -483,10 +481,9 @@ pub fn to_data(leaderboard: &Leaderboard) -> LeaderboardData {
         })
         .collect();
     
-    let last_updated = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
+    // For WASM compatibility, we use 0 as placeholder
+    // In production, this would come from JavaScript
+    let last_updated = 0;
     
     LeaderboardData {
         entries,

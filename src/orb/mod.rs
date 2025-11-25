@@ -189,22 +189,9 @@ impl OrbBag {
         if self.orbs.is_empty() {
             return None;
         }
-        // Use simple random index selection
-        // In a real implementation, you'd use a proper RNG
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-        use std::time::{SystemTime, UNIX_EPOCH};
-        
-        let mut hasher = DefaultHasher::new();
-        let seed = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        seed.hash(&mut hasher);
-        self.next_id.hash(&mut hasher);
-        let hash = hasher.finish();
-        
-        let index = (hash as usize) % self.orbs.len();
+        use rand::Rng;
+        let mut rng = rand::thread_rng();
+        let index = rng.gen_range(0..self.orbs.len());
         Some(self.orbs.remove(index))
     }
 

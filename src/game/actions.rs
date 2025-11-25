@@ -233,13 +233,9 @@ pub fn process_start_game(mut state: GameState) -> Result<GameTransitionResult, 
     }
     
     // Record start time
-    use std::time::{SystemTime, UNIX_EPOCH};
-    state.started_at = Some(
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs()
-    );
+    // For WASM compatibility, we use 0 as placeholder
+    // In production, this would come from JavaScript
+    state.started_at = Some(0);
     
     // Create round 1 state
     let round_state = crate::round::init_round_one(state.moon_rocks);
