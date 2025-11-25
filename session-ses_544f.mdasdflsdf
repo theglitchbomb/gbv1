@@ -1,0 +1,956 @@
+# Glitch Bomb game overview
+
+**Session ID:** ses_544fc1254ffek6aJqvIUh0wpVq
+**Created:** 11/25/2025, 6:36:28 AM
+**Updated:** 11/25/2025, 6:52:11 AM
+
+---
+
+## User
+
+summarize this game for me: 
+# Glitch Bomb - Game Design Document
+
+## Game Overview
+- **Title**: Glitch Bomb
+- **Genre**: Single-player, score-based roguelike
+- **Core Objective**: Achieve the highest score possible within a single game session
+
+## Game Flow Summary
+1. **Game Start**: Begin with 1,000 Moon Rocks
+2. **Round Start**: Pay 10 Moon Rocks to enter Level 1
+3. **Play Level**: Draw orbs until Points ≥ Milestone
+4. **Level Complete**: Choose to Cash Out or Continue
+   - **Cash Out**: Convert Points → Moon Rocks, end round
+   - **Continue**: Convert Points → Glitch Chips, pay next level cost, visit shop
+5. **Shop**: Spend Glitch Chips to add orbs to bag (3-tier marketplace: Common, Rare, Cosmic)
+6. **Next Level**: Repeat steps 3-5 up to Level 7
+7. **Round End**: After 7 levels or cash out, proceed to next round
+8. **Game End**: After 5 rounds, final Moon Rocks = final score
+
+## Scoring System
+- **Primary Currency**: Moon Rocks
+- **Win Condition**: Maximize total Moon Rocks earned
+- **Starting Amount**: 1,000 Moon Rocks
+
+### Leaderboard System
+- **Eligibility**: Only completed games (all 5 rounds played) are added to the leaderboard
+- **Primary Ranking**: Total Moon Rocks at game end (final score)
+- **Tiebreaker 1**: Highest net Moon Rocks earned within a single round
+- **Tiebreaker 2**: Highest points earned within a single level
+
+**Ranking Priority (in order):**
+1. Total Moon Rocks (highest wins)
+2. If tied → Best single-round **net** Moon Rock earnings (highest wins)
+3. If still tied → Best single-level point total (highest wins)
+
+**Data Tracking Requirements:**
+- Track final Moon Rock total for each completed game
+- Track **net** Moon Rocks earned per round = (Moon Rocks gained from cash-out + MoonRock orbs) - (level entry costs paid)
+- Track points earned per level (to determine best single level)
+- Only games where all 5 rounds are completed qualify for leaderboard entry
+
+**Example Net Calculation:**
+- Round start: 1,000 MR
+- Paid for levels 1-4: 10 + 1 + 2 + 4 = 17 MR spent
+- MoonRock orbs earned: 15 MR
+- Cash out at Level 4: 120 points → 120 MR
+- **Net for round**: (120 + 15) - 17 = **118 MR**
+
+## Game Structure
+
+### Game Session
+- **Total Rounds per Game**: 5 rounds
+- **Round Structure**: Each round contains 7 levels
+- **Note**: Starting a round = starting Level 1
+
+### Round-Persistent Stats
+- **Glitch Chips**:
+  - In-round currency
+  - Earned by converting points when continuing to next level
+  - Used in the shop to purchase orbs
+  - Persists between levels within the same round
+  - Resets when a new round starts
+- **Orb Bag**:
+  - Carries over between levels (with shop additions)
+  - Resets at the start of each round
+
+### Level Progression
+- **Levels per Round**: 7 levels
+- **Level Entry Costs**:
+  - Level 1: 10 Moon Rocks (round entry)
+  - Level 2: 1 Moon Rock
+  - Level 3: 2 Moon Rocks
+  - Level 4: 4 Moon Rocks
+  - Level 5: 6 Moon Rocks
+  - Level 6: 9 Moon Rocks
+  - Level 7: 13 Moon Rocks
+- **Total Cost per Round**: 45 Moon Rocks (if all levels completed)
+
+## Level Mechanics
+
+### Starting Conditions (Each Level)
+- **Points**: 0 (resets each level)
+- **Health**: 5 (resets each level)
+- **Multiplier**: 1.0x (resets each level)
+- **Milestone**: Varies by level (see progression below)
+- **Orb Bag**: Resets to base + shop purchases from previous level
+- **Glitch Chips**: Carries over from previous level (0 if first level of round)
+
+### Milestone Progression (Per Level)
+- **Level 1**: 12 points
+- **Level 2**: 18 points
+- **Level 3**: 28 points
+- **Level 4**: 44 points
+- **Level 5**: 70 points
+- **Level 6**: 100 points
+- **Level 7**: 150 points
+
+**Progression Pattern**:
+- Increases exponentially with some variance
+- Designed to require strategic bag building through shop purchases
+- Later levels become significantly harder without proper preparation
+
+### Core Gameplay Loop
+1. Player draws an orb randomly from the bag
+2. Orb effect is consumed/applied
+3. Repeat until milestone reached (Points ≥ Milestone)
+
+### Level Completion
+A level is complete when: **Points ≥ Milestone**
+
+### End-of-Level Decision
+When a level is completed, the player must choose:
+
+**Option 1: Cash Out**
+- Ends the entire round immediately
+- Converts all accumulated points → Moon Rocks (1:1)
+- Does not progress to next level
+- Player moves to next round (or game end if final round)
+
+**Option 2: Continue to Next Level**
+- Converts all accumulated points → Glitch Chips (1:1)
+- Must pay Moon Rocks cost for next level
+- Enters the Shop phase
+- Progresses to next level after shopping
+
+### Shop System (Marketplace)
+- **When Available**: Between levels (after choosing to continue)
+- **Currency**: Glitch Chips only
+- **Function**: Purchase orbs to add to the orb bag
+- **Bag Persistence**: Purchased orbs are added to the bag and persist for subsequent levels
+- **Tiers**: 3 tiers (Common, Rare, Cosmic) with increasing power and cost
+
+#### Shop Inventory - Complete Item List
+
+**COMMON TIER (7 items)**
+| Item | Description | Type | Value | Base Cost (Glitch Chips) |
+|------|-------------|------|-------|------------------|
+| POINTS | +5 PTS | point | 5 | 5 |
+| POINTS | +7 PTS | point | 7 | 8 |
+| CHIPS | +15 chips | glitch_chips | 15 | 5 |
+| MOONROCKS | +15 MR | moonrocks | 15 | 8 |
+| POINTS | +4 per bomb | points_per_bombpulled | 4 | 6 |
+| HEALTH | +1 HP | health | 1 | 9 |
+| MULTIPLIER | +0.5x mult | multiplier | 0.5 | 9 |
+
+**RARE TIER (4 items)**
+| Item | Description | Type | Value | Base Cost (Glitch Chips) |
+|------|-------------|------|-------|------------------|
+| POINTS | +8 PTS | point | 8 | 11 |
+| POINTS | +9 PTS | point | 9 | 13 |
+| MULTIPLIER | +1.0x mult | multiplier | 1.0 | 14 |
+| MULTIPLIER | +1.5x mult | multiplier | 1.5 | 16 |
+
+**COSMIC TIER (2 items)**
+| Item | Description | Type | Value | Base Cost (Glitch Chips) |
+|------|-------------|------|-------|------------------|
+| HEALTH | Gain 3 Health | health | 3 | 21 |
+| MOONROCKS | +40 MR | moonrocks | 40 | 23 |
+
+**Total**: 13 unique shop items across 3 tiers
+
+#### Dynamic Pricing System
+- **Price Increase**: +20% after each purchase of that specific item, rounded up to nearest integer
+- **Per-Item Tracking**: Each shop item tracks its own price independently
+- **Reset**: Prices reset at the start of each round
+
+**Example Price Progression (for one item):**
+- 1st purchase: 5 chips
+- 2nd purchase: 6 chips (5 × 1.2 = 6)
+- 3rd purchase: 8 chips (6 × 1.2 = 7.2 → 8)
+- 4th purchase: 10 chips (8 × 1.2 = 9.6 → 10)
+- 5th purchase: 12 chips (10 × 1.2 = 12)
+- 6th purchase: 15 chips (12 × 1.2 = 14.4 → 15)
+- 7th purchase: 18 chips (15 × 1.2 = 18)
+- 8th purchase: 22 chips (18 × 1.2 = 21.6 → 22)
+
+### Orb System
+- **Starting Bag**: 11 orbs at Level 1 (specific composition below)
+- **Bag Growth**: Unlimited - can be expanded indefinitely via shop purchases
+- **Draw Mechanic**: Random selection from bag
+- **Orb Removal**: Orbs are removed from bag when drawn (not returned)
+- **Bag Reset Between Levels**: At the start of each new level, bag resets to base 11 orbs + **ALL cumulative shop purchases from previous levels**
+
+#### Bag Accumulation Example
+- **Round 1, Level 1**: 11 base orbs
+  - Complete level → Shop: Buy 5 orbs
+
+- **Round 1, Level 2**: 16 orbs (11 base + 5 purchased)
+  - Complete level → Shop: Buy 7 orbs
+
+- **Round 1, Level 3**: 23 orbs (11 base + 5 from L1 + 7 from L2)
+  - Complete level → Shop: Buy 10 orbs
+
+- **Round 1, Level 4**: 33 orbs (11 base + 22 total purchased)
+
+**Key Points:**
+- Purchases accumulate throughout the round
+- Each level starts fresh with all purchased orbs restored
+- At the start of a new round, bag resets to 11 base orbs (all previous purchases lost)
+
+#### Starting Orb Bag Composition (Round 1, Level 1)
+
+**Total: 11 orbs (4 bombs, 3 points, 1 health, 3 special)**
+
+| Orb Type | Count | Values | Total Damage/Points | Notes |
+|----------|-------|--------|---------------------|-------|
+| Bomb | 4 | 1, 1, 2, 3 | 7 damage | Primary threat - must manage carefully |
+| Point | 3 | 5, 5, 5 | 15 base points | Main point source (affected by multiplier) |
+| Health | 1 | 1 | +1 HP | Single heal opportunity |
+| Points Per Any Orb | 1 | 1 | Variable | Points = orbs remaining × 1 × multiplier |
+| Points Per Bomb Pulled | 1 | 4 | Variable | Points = bombs consumed × 4 × multiplier |
+| Multiplier | 1 | 1.0 | +1.0x | Boosts all point-generating orbs |
+| Glitch Chips | 0 | - | - | None at start (buy in shop) |
+| MoonRocks | 0 | - | - | None at start (buy in shop) |
+
+**Example First Draw Scenarios (starting with 11 orbs, 1.0x multiplier):**
+- Draw Points Per Any Orb first → 10 orbs remaining → 10 × 1 × 1.0 = **10 points**
+- Draw Multiplier(1.0) first → Multiplier becomes 2.0x
+  - Then draw Points(5) → 5 × 2.0 = **10 points**
+  - Then draw Points Per Any Orb → 8 remaining × 1 × 2.0 = **16 points**
+- Draw Bomb(3) first → Take 3 damage (5 → 2 health), bombs consumed = 1
+  - Then draw Points Per Bomb Pulled → 1 × 4 × 1.0 = **4 points**
+  - Draw Bomb(2) → Take 2 damage (2 → 0 health) → **ROUND LOST**
+
+**Starting Bag Statistics:**
+- **Maximum Safe Points**: ~26-41 points if bombs avoided (3×5 + bonus orbs)
+- **Milestone for Level 1**: 12 points (achievable with ~2-3 good orbs)
+- **Risk Level**: HIGH (4 bombs / 11 orbs = 36% bomb rate)
+- **Total Damage if All Bombs Drawn**: 7 HP (exceeds starting 5 HP - instant loss)
+
+#### Orb Types (8 Types)
+
+1. **Health Orbs** - `health`
+   - Effect: Restore/heal health
+   - Value: Variable (numeric parameter)
+   - Max health: 5
+   - Starting bag: 1× Health(1)
+   - Shop examples: Health(1), Health(3)
+   - Example: Health(3) restores 3 health points (up to max 5)
+
+2. **Point Orbs** - `point`
+   - Effect: Grant points
+   - Value: Variable (numeric parameter)
+   - Affected by multiplier (points × current multiplier)
+   - Starting bag: 3× Points(5)
+   - Shop examples: Points(5), Points(7), Points(8), Points(9)
+   - Example: Points(7) with 2.0x multiplier = 14 points
+
+3. **Bomb Orbs** - `bomb`
+   - Effect: Deal damage to player
+   - Value: Variable (numeric parameter)
+   - Can reduce health to 0 causing instant round loss
+   - Starting bag: 4× Bombs [Bomb(1), Bomb(1), Bomb(2), Bomb(3)]
+   - Shop: NOT AVAILABLE for purchase
+   - Example: Bomb(3) deals 3 damage
+
+4. **Points Per Any Orb** - `points_per_anyorb`
+   - Effect: Grant points based on number of orbs remaining in bag (after this orb is drawn)
+   - Formula: (orbs remaining) × (value parameter) × (current multiplier)
+   - Dynamic scaling - more valuable when bag is fuller
+   - Affected by multiplier: YES
+   - Starting bag: 1× Points Per Any Orb(1)
+   - Shop: NOT AVAILABLE for purchase
+   - Example: Points Per Any Orb(1) with 10 orbs remaining and 2.0x multiplier = 10 × 1 × 2.0 = 20 points
+
+5. **Points Per Bomb Pulled** - `points_per_bombpulled`
+   - Effect: Grant points based on number of bombs already consumed this level
+   - Formula: (bombs consumed) × (value parameter) × (current multiplier)
+   - Rewards risky play of drawing bombs earlier
+   - Affected by multiplier: YES
+   - Starting bag: 1× Points Per Bomb Pulled(4)
+   - Shop example: Points Per Bomb Pulled(4)
+   - Example: Points Per Bomb Pulled(4) after consuming 2 bombs with 1.5x multiplier = 2 × 4 × 1.5 = 12 points
+
+6. **Multiplier Orbs** - `multiplier`
+   - Effect: Increase the multiplier stat (additive)
+   - Value: Variable (decimal parameter, e.g., 0.5, 1.0, 1.5)
+   - Formula: Current multiplier + value
+   - Resets to 1.0x at the start of each level
+   - Starting bag: 1× Multiplier(1.0)
+   - Shop examples: Multiplier(0.5), Multiplier(1.0), Multiplier(1.5)
+   - Example: Multiplier(1.5) increases 1.0x → 2.5x, or 2.0x → 3.5x
+
+7. **Glitch Chips Orbs** - `glitch_chips`
+   - Effect: Grant Glitch Chips (in-round currency) directly during the level
+   - Value: Variable (numeric parameter)
+   - Bypasses point-to-Glitch Chips conversion
+   - Starting bag: NONE (0 orbs)
+   - Shop example: Glitch Chips(15)
+   - Example: Glitch Chips(15) grants 15 Glitch Chips immediately
+
+8. **MoonRocks Orbs** - `moonrocks`
+   - Effect: Grant Moon Rocks (primary score currency) directly during the level
+   - Value: Variable (numeric parameter)
+   - Bypasses point-to-Moon Rocks conversion (cash out)
+   - Starting bag: NONE (0 orbs)
+   - Shop examples: MoonRocks(15), MoonRocks(40)
+   - Example: MoonRocks(40) grants 40 Moon Rocks immediately
+
+## Progression & Economy
+
+### Moon Rocks Flow
+- **Income Sources**: 
+  - Cash out (points → Moon Rocks at 1:1)
+  - MoonRock orbs (direct earnings)
+- **Expenses**:
+  - Level 1 (round start): -10 Moon Rocks
+  - Level 2: -1 Moon Rock
+  - Level 3: -2 Moon Rocks
+  - Level 4: -4 Moon Rocks
+  - Level 5: -6 Moon Rocks
+  - Level 6: -9 Moon Rocks
+  - Level 7: -13 Moon Rocks
+  - Full round completion: -45 Moon Rocks total
+- **Net Goal**: Earn more than spent to increase total score
+
+### Point Conversion Rates
+- **Cash Out**: Points → Moon Rocks (1:1 conversion)
+- **Continue**: Points → Glitch Chips (1:1 conversion)
+
+### Failure Conditions
+
+#### Round Loss (Lose Entire Round)
+A player loses the entire round and all progress made within it if:
+
+1. **Health Reaches 0**
+   - Occurs when bomb orbs reduce health to 0
+   - Player cannot cash out accumulated points
+   - All points earned in current level are lost
+   - All progress in the round (levels 1-N) is lost
+   - Player moves to the next round (or game end if Round 5)
+   - Example: Level 4, 50 points earned, milestone 80, pull Bomb → health reaches 0 → lose all 50 points and entire round
+
+2. **Bag Depleted Without Reaching Milestone**
+   - Occurs when all orbs are drawn but Points < Milestone
+   - Player cannot cash out accumulated points
+   - All points earned in current level are lost
+   - All progress in the round is lost
+   - Example: Pull all 15 orbs from bag, only earn 35 points, but milestone is 40 → lose round
+
+#### Moon Rock Depletion (Insufficient Funds)
+If player cannot afford the next level cost:
+- **Forced Cash Out**: Player must cash out at current level
+- Convert accumulated points → Moon Rocks (1:1)
+- End current round and proceed to next round
+- If player has Moon Rocks remaining for the game, continue to next round
+- If player has 0 Moon Rocks and cannot start any new rounds, game ends
+
+**Example:**
+- Player completes Level 3, earns 60 points
+- Chooses to continue → 60 Glitch Chips
+- Moon Rocks: 3 (not enough for Level 4 cost of 4 MR)
+- **Forced to cash out** → 60 points become 60 Moon Rocks
+- Moon Rocks: 3 + 60 = 63
+- Move to next round
+
+## Implementation Notes
+
+### Currency Terminology
+- **Design Documents**: Uses "Moon Rocks" and "Glitch Chips"
+- **Actual Implementation**: Uses "glitchbytes" (internal name) and "bits" (internal name)
+- **Mapping**: Moon Rocks (design) = glitchbytes (code), Glitch Chips (design) = bits (code)
+
+### Starting Bag Balance
+The starting bag is intentionally challenging:
+- **36% bomb rate** (4 bombs / 11 orbs)
+- **Total bomb damage (7)** exceeds starting health (5)
+- Forces strategic shop purchases to dilute bomb concentration
+- Rewards early Multiplier draws to maximize Point orbs
+
+### Shop Strategy
+Key purchasing strategies:
+- **Dilution Strategy**: Buy any orbs to reduce bomb draw probability
+- **Point Multipliers**: Prioritize Multiplier orbs for exponential point growth
+- **Safety Net**: Health orbs become critical in later levels
+- **Direct Value**: MoonRocks(40) provides guaranteed income bypassing risk
+- **Chip Economy**: Glitch Chips(15) orbs can create self-sustaining shop loops
+
+### Economic Balance
+- **Break-even**: Need average ~45 Moon Rocks per round to break even
+- **Milestone Growth**: Later levels (70, 100, 150) require significant bag investment
+- **Risk Curve**: Higher levels offer better returns but increase failure risk exponentially
+
+## Future Enhancements / Considerations
+1. **Additional Shop Tiers**: Ultra-rare or legendary tiers with extreme power/cost
+2. **Additional Orb Types**: New mechanics beyond the current 8 types
+3. **Meta Progression**: Persistent unlocks/upgrades between games
+4. **Difficulty Modes**: Alternative milestone progressions or starting conditions
+5. **Round Variations**: Special rounds with modified rules or bonuses
+6. **Achievements System**: Track specific accomplishments across games
+7. **Daily Challenges**: Special starting conditions or constraints 
+
+---
+
+## Assistant
+
+# Glitch Bomb - Summary
+
+**Glitch Bomb** is a single-player, score-based roguelike where you draw orbs from a bag to earn points while avoiding bombs.
+
+## Core Loop
+1. Start with **1,000 Moon Rocks** (your score currency)
+2. Play through **5 rounds**, each with up to **7 levels**
+3. Each level: draw orbs until you hit a point milestone
+4. After completing a level, choose to:
+   - **Cash Out** → convert points to Moon Rocks, end round
+   - **Continue** → convert points to Glitch Chips, spend them in a shop, proceed to next level
+
+## Key Mechanics
+
+**Orb Bag**: Start with 11 orbs (4 bombs, 3 point orbs, 1 health, 3 special). Orbs are removed when drawn. Shop purchases accumulate across levels but reset each round.
+
+**8 Orb Types**:
+- **Point** - earn points (affected by multiplier)
+- **Bomb** - deal damage (0 health = lose round)
+- **Health** - restore HP (max 5)
+- **Multiplier** - boost point earnings
+- **Points Per Any Orb** - points based on remaining bag size
+- **Points Per Bomb Pulled** - points based on bombs already drawn
+- **Glitch Chips** - direct chip income
+- **MoonRocks** - direct Moon Rock income
+
+**Shop**: 3 tiers (Common/Rare/Cosmic) with 13 items. Prices increase 20% per purchase of the same item.
+
+## Risk/Reward
+- Milestones scale from 12 points (Level 1) to 150 points (Level 7)
+- Level costs total 45 Moon Rocks per full round
+- Starting bag has 36% bomb rate with enough damage to kill you
+- Going deeper means bigger potential payouts but higher failure risk
+
+**Win Condition**: Maximize Moon Rocks after 5 rounds. Leaderboard ranks by final score, with tiebreakers for best single-round net earnings and best single-level points.
+
+---
+
+## User
+
+@src/ ultrathink and analyze the game spec, then build out a detailed api using elm style composable state machines in rust. Don't implement the logic, but build out the core types like enums and structs, and empty function signatures for state transition functions or helper functions for the core library of this game. model the file and module structure to represent the state hierarchies. Plan your steps, then execute
+
+---
+
+## Assistant
+
+```
+Tool: read
+```
+
+```
+Tool: glob
+```
+
+---
+
+## Assistant
+
+```
+Tool: read
+```
+
+---
+
+## Assistant
+
+Let me analyze the game spec deeply and plan the architecture.
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+## State Machine Analysis
+
+Let me analyze the game spec and design the Elm-style composable state machine architecture.
+
+### State Hierarchy Analysis
+
+The game has a clear **nested state machine hierarchy**:
+
+```
+Game (5 rounds)
+└── Round (7 levels max)
+    └── Level
+        ├── Playing (drawing orbs)
+        ├── LevelComplete (decision point)
+        └── Shopping (between levels)
+```
+
+### Key State Transitions
+
+**Game Level:**
+- `GameStart` → `RoundInProgress(1)`
+- `RoundInProgress(n)` → `RoundInProgress(n+1)` (for n < 5)
+- `RoundInProgress(5)` → `GameComplete`
+
+**Round Level:**
+- `RoundStart` → `LevelInProgress(1)` (pay 10 MR)
+- `LevelInProgress(n)` + CashOut → `RoundComplete`
+- `LevelInProgress(n)` + Continue → `Shopping(n)` → `LevelInProgress(n+1)`
+- `LevelInProgress(7)` + Complete → `RoundComplete`
+- `LevelInProgress(any)` + Death/BagEmpty → `RoundLost`
+
+**Level Level:**
+- `Drawing` → draw orb → `Drawing` (points < milestone)
+- `Drawing` → draw orb → `MilestoneReached` (points >= milestone)
+- `Drawing` → draw bomb → `Dead` (health <= 0)
+- `Drawing` → bag empty → `BagDepleted` (points < milestone)
+
+### Elm-Style Architecture
+
+In Elm architecture:
+- **State** = immutable data representing current state
+- **Action/Message** = events that trigger transitions
+- **Transition functions** = `(State, Action) -> (State, Effects)`
+
+For Rust, I'll use:
+- Enums with data for states (tagged unions)
+- Separate enums for actions/commands
+- Pure functions returning new states + side effects
+
+Let me now build the module structure:
+
+```
+src/
+├── lib.rs              # Main library exports
+├── currency.rs         # MoonRocks, GlitchChips, Points
+├── orb/
+│   ├── mod.rs          # Orb types and OrbBag
+│   └── effects.rs      # Orb effect calculations
+├── shop/
+│   ├── mod.rs          # Shop items, tiers, catalog
+│   └── pricing.rs      # Dynamic pricing system
+├── level/
+│   ├── mod.rs          # Level state machine
+│   ├── state.rs        # LevelState enum and data
+│   └── actions.rs      # Level actions/transitions
+├── round/
+│   ├── mod.rs          # Round state machine
+│   ├── state.rs        # RoundState enum and data
+│   └── actions.rs      # Round actions/transitions
+├── game/
+│   ├── mod.rs          # Game state machine
+│   ├── state.rs        # GameState enum and data
+│   └── actions.rs      # Game actions/transitions
+├── leaderboard.rs      # Scoring and leaderboard types
+└── config.rs           # Game constants and configuration
+```
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+Now let me create the directory structure and files. I'll start by creating all the module files:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+Now let me create the level state machine - this is the innermost state machine:
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+Now let me create the round state machine:
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+Now let me create the game state machine (the outermost layer):
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+Now let me create the lib.rs to tie everything together:
+
+```
+Tool: write
+```
+
+---
+
+## Assistant
+
+Now let me fix the Cargo.toml (edition 2024 doesn't exist yet) and update main.rs:
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+Now let's run cargo check to see if there are any compilation errors:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+There are some errors to fix - mainly derive issues and a lifetime issue. Let me fix them:
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+```
+Tool: read
+```
+
+---
+
+## Assistant
+
+Good, that edit was actually already applied. Let me fix the other issues:
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+```
+Tool: edit
+```
+
+---
+
+## Assistant
+
+```
+Tool: read
+```
+
+---
+
+## Assistant
+
+The edit was applied. Now let's run cargo check again:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+The errors are gone - only warnings remain, which is expected since the function bodies are `todo!()`. Let me run the full check to confirm:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+No errors. Now let's run the build to make sure everything compiles:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+The project compiles successfully. Let's also run the binary to make sure it works:
+
+```
+Tool: bash
+```
+
+---
+
+## Assistant
+
+```
+Tool: todowrite
+```
+
+---
+
+## Assistant
+
+I've completed the API design. Here's a summary of what was built:
+
+## Architecture Summary
+
+### Module Structure (mirrors state hierarchy)
+```
+src/
+├── lib.rs              # Main library with prelude and GameController
+├── config.rs           # Game constants (milestones, costs, etc.)
+├── currency.rs         # MoonRocks, GlitchChips, Points, Health, Multiplier
+├── orb/
+│   ├── mod.rs          # Orb enum (8 types), OrbBag, PurchasedOrbs
+│   └── effects.rs      # OrbEffect, DrawResult, effect calculations
+├── shop/
+│   ├── mod.rs          # ShopTier, ShopItemDef, ShopState, PurchaseResult
+│   └── pricing.rs      # Dynamic pricing (20% increase per purchase)
+├── level/
+│   ├── mod.rs          
+│   ├── state.rs        # LevelPhase enum: Drawing/MilestoneReached/Dead/BagDepleted
+│   └── actions.rs      # LevelAction, transitions, effects
+├── round/
+│   ├── mod.rs          
+│   ├── state.rs        # RoundPhase enum: AwaitingStart/Playing/Shopping/Complete/Lost
+│   └── actions.rs      # RoundAction (composes LevelAction), transitions
+├── game/
+│   ├── mod.rs          
+│   ├── state.rs        # GamePhase enum: Ready/RoundInProgress/BetweenRounds/GameOver
+│   └── actions.rs      # GameAction (composes RoundAction), transitions
+└── leaderboard.rs      # LeaderboardEntry, ranking with tiebreakers
+```
+
+### Elm-Style State Machine Pattern
+Each state machine has:
+- **State types** (`*State` structs): Immutable data for each phase
+- **Phase enums** (`*Phase`): Tagged unions representing states
+- **Action enums** (`*Action`): Commands that trigger transitions  
+- **Transition functions** (`apply_action`): `(State, Action) -> (State, Effects)`
+- **Effect enums** (`*Effect`): Side effects for parent state machines
+
+### Key Types Created
+- **Currencies**: `MoonRocks`, `GlitchChips`, `Points`, `Health`, `Multiplier` (all newtype wrappers)
+- **Orbs**: 8 types (`Bomb`, `Point`, `Health`, `Multiplier`, `PointsPerAnyOrb`, `PointsPerBombPulled`, `GlitchChips`, `MoonRocks`)
+- **Shop**: 13 items across 3 tiers with dynamic pricing
+- **States**: Nested hierarchy matching game flow
+- **Leaderboard**: With proper tiebreaker ranking (score → best round net → best level points)
+
+All function bodies are `todo!()` stubs - the logic is not implemented, just the API structure and type definitions.
+
+---
+
