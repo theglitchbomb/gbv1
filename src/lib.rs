@@ -72,6 +72,7 @@ pub mod level;
 pub mod orb;
 pub mod round;
 pub mod shop;
+pub mod ui;
 
 // =============================================================================
 // PRELUDE - Common re-exports for convenience
