@@ -72,6 +72,7 @@ pub mod level;
 pub mod orb;
 pub mod round;
 pub mod shop;
+pub mod ui;
 
 // =============================================================================
 // PRELUDE - Common re-exports for convenience
@@ -288,6 +289,15 @@ impl GameController {
     /// Start the next round
     pub fn start_next_round(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
         let result = game::apply_action(self.state.clone(), GameAction::StartNextRound)?;
+        self.state = result.new_state;
+        Ok(result.effects)
+    }
+
+    /// Start the current round (pay entry fee and begin level 1)
+    /// This is used after start_game() to actually begin playing
+    pub fn start_round(&mut self) -> Result<Vec<game::GameEffect>, GameError> {
+        let action = GameAction::RoundAction(RoundAction::StartRound);
+        let result = game::apply_action(self.state.clone(), action)?;
         self.state = result.new_state;
         Ok(result.effects)
     }
