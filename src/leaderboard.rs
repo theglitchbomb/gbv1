@@ -469,7 +469,7 @@ pub struct LeaderboardEntryData {
 
 /// Convert leaderboard to serializable format
 pub fn to_data(leaderboard: &Leaderboard) -> LeaderboardData {
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use web_time::{SystemTime, UNIX_EPOCH};
     
     let entries = leaderboard.entries.iter()
         .map(|e| LeaderboardEntryData {

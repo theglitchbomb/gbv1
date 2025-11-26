@@ -193,7 +193,7 @@ impl OrbBag {
         // In a real implementation, you'd use a proper RNG
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
-        use std::time::{SystemTime, UNIX_EPOCH};
+        use web_time::{SystemTime, UNIX_EPOCH};
         
         let mut hasher = DefaultHasher::new();
         let seed = SystemTime::now()

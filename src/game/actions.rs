@@ -233,7 +233,7 @@ pub fn process_start_game(mut state: GameState) -> Result<GameTransitionResult, 
     }
     
     // Record start time
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use web_time::{SystemTime, UNIX_EPOCH};
     state.started_at = Some(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
