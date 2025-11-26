@@ -112,8 +112,9 @@ pub mod prelude {
 
     // Game types
     pub use crate::game::{
-        GameAction, GameActionError, GameEffect, GameId, GamePhase, GameResult, GameSnapshot,
-        GameState, GameStats, GameSummary, GameTransitionResult,
+        get_full_summary, get_game_summary, GameAction, GameActionError, GameEffect,
+        GameId, GamePhase, GameResult, GameSnapshot, GameState, GameStats, GameSummary,
+        GameTransitionResult, FullGameSummary,
     };
 
     // Leaderboard types
@@ -127,6 +128,10 @@ pub mod prelude {
     pub use crate::game::init_game;
     pub use crate::level::apply_action as apply_level_action;
     pub use crate::round::apply_action as apply_round_action;
+
+    // High-level API
+    pub use crate::GameController;
+    pub use crate::GameError;
 }
 
 // =============================================================================
@@ -215,9 +220,55 @@ impl GameController {
         }
     }
 
+    /// Create a GameController from an existing GameState.
+    /// 
+    /// Useful for restoring state or integrating with external frameworks
+    /// like Bevy where state may be managed externally.
+    /// 
+    /// # Example
+    /// 
+    /// ```rust,ignore
+    /// let state = GameState::new();
+    /// let controller = GameController::from_state(state);
+    /// ```
+    pub fn from_state(state: GameState) -> Self {
+        Self { state }
+    }
+
     /// Get the current game state
     pub fn state(&self) -> &GameState {
         &self.state
+    }
+
+    /// Get a mutable reference to the current game state.
+    /// 
+    /// Use with caution - prefer using `apply_action` for state transitions
+    /// to maintain proper effect generation.
+    pub fn state_mut(&mut self) -> &mut GameState {
+        &mut self.state
+    }
+
+    /// Apply a game action and return the effects.
+    /// 
+    /// This is the primary method for advancing game state. It validates
+    /// the action, applies it, and returns any side effects.
+    /// 
+    /// # Example
+    /// 
+    /// ```rust,ignore
+    /// let mut controller = GameController::new();
+    /// let effects = controller.apply_action(GameAction::StartGame)?;
+    /// for effect in effects {
+    ///     // Handle effects (animations, sounds, etc.)
+    /// }
+    /// ```
+    pub fn apply_action(
+        &mut self,
+        action: GameAction,
+    ) -> Result<Vec<game::GameEffect>, game::GameActionError> {
+        let result = game::apply_action(self.state.clone(), action)?;
+        self.state = result.new_state;
+        Ok(result.effects)
     }
 
     /// Get current Moon Rocks
