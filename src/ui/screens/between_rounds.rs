@@ -9,7 +9,7 @@ use crate::ui::widgets::ScreenElement;
 
 /// Marker for start next round button
 #[derive(Component)]
-struct StartNextRoundButton;
+pub(crate) struct StartNextRoundButton;
 
 /// Setup the between rounds screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {

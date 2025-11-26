@@ -1,6 +1,6 @@
 //! Milestone decision screen - choose to cash out or continue.
 
-use bevy::ecs::hierarchy::ChildSpawner;
+use bevy::ecs::hierarchy::ChildSpawnerCommands;
 use bevy::ecs::message::MessageWriter;
 use bevy::prelude::*;
 
@@ -10,11 +10,11 @@ use crate::ui::widgets::ScreenElement;
 
 /// Marker for cash out button
 #[derive(Component)]
-struct CashOutButton;
+pub(crate) struct CashOutButton;
 
 /// Marker for continue button
 #[derive(Component)]
-struct ContinueButton;
+pub(crate) struct ContinueButton;
 
 /// Setup the milestone decision screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
@@ -209,7 +209,7 @@ pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
 }
 
 fn spawn_decision_button(
-    parent: &mut ChildSpawner,
+    parent: &mut ChildSpawnerCommands,
     title: &str,
     subtitle: String,
     accent_color: Color,

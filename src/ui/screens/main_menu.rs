@@ -9,7 +9,7 @@ use crate::ui::widgets::ScreenElement;
 
 /// Marker for the start button
 #[derive(Component)]
-struct StartButton;
+pub(crate) struct StartButton;
 
 /// Setup the main menu screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {

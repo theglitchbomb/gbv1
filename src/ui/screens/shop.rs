@@ -1,6 +1,6 @@
 //! Shop screen - purchase orbs between levels.
 
-use bevy::ecs::hierarchy::ChildSpawner;
+use bevy::ecs::hierarchy::ChildSpawnerCommands;
 use bevy::ecs::message::MessageWriter;
 use bevy::prelude::*;
 
@@ -11,19 +11,19 @@ use glitch_bomb::shop::{ShopCatalog, ShopItemId, ShopTier};
 
 /// Marker for shop item buttons
 #[derive(Component)]
-struct ShopItemButton(ShopItemId);
+pub(crate) struct ShopItemButton(pub ShopItemId);
 
 /// Marker for exit shop button
 #[derive(Component)]
-struct ExitShopButton;
+pub(crate) struct ExitShopButton;
 
 /// Marker for chips display
 #[derive(Component)]
-struct ChipsDisplay;
+pub(crate) struct ChipsDisplay;
 
 /// Marker for moon rocks display in shop
 #[derive(Component)]
-struct ShopMoonRocksDisplay;
+pub(crate) struct ShopMoonRocksDisplay;
 
 /// Setup the shop screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
@@ -221,7 +221,7 @@ pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
         });
 }
 
-fn spawn_tier_section(parent: &mut ChildSpawner, tier: ShopTier, game: &CoreGame) {
+fn spawn_tier_section(parent: &mut ChildSpawnerCommands, tier: ShopTier, game: &CoreGame) {
     let tier_color = match tier {
         ShopTier::Common => colors::TEXT_SECONDARY,
         ShopTier::Rare => colors::ACCENT_CYAN,
@@ -275,7 +275,7 @@ fn spawn_tier_section(parent: &mut ChildSpawner, tier: ShopTier, game: &CoreGame
 }
 
 fn spawn_shop_item(
-    parent: &mut ChildSpawner,
+    parent: &mut ChildSpawnerCommands,
     item: &'static glitch_bomb::shop::ShopItemDef,
     price: u32,
     can_afford: bool,

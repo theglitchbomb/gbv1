@@ -1,6 +1,6 @@
 //! Playing screen - the main gameplay screen where players draw orbs.
 
-use bevy::ecs::hierarchy::ChildSpawner;
+use bevy::ecs::hierarchy::ChildSpawnerCommands;
 use bevy::ecs::message::MessageWriter;
 use bevy::prelude::*;
 
@@ -10,35 +10,35 @@ use crate::ui::widgets::ScreenElement;
 
 /// Marker for the draw button
 #[derive(Component)]
-struct DrawButton;
+pub(crate) struct DrawButton;
 
 /// Marker for the points display
 #[derive(Component)]
-struct PointsDisplay;
+pub(crate) struct PointsDisplay;
 
 /// Marker for the health display
 #[derive(Component)]
-struct HealthDisplay;
+pub(crate) struct HealthDisplay;
 
 /// Marker for the multiplier display
 #[derive(Component)]
-struct MultiplierDisplay;
+pub(crate) struct MultiplierDisplay;
 
 /// Marker for the orbs remaining display
 #[derive(Component)]
-struct OrbsDisplay;
+pub(crate) struct OrbsDisplay;
 
 /// Marker for the milestone display
 #[derive(Component)]
-struct MilestoneDisplay;
+pub(crate) struct MilestoneDisplay;
 
 /// Marker for the moon rocks display
 #[derive(Component)]
-struct MoonRocksDisplay;
+pub(crate) struct MoonRocksDisplay;
 
 /// Marker for the round/level info display
 #[derive(Component)]
-struct RoundLevelDisplay;
+pub(crate) struct RoundLevelDisplay;
 
 /// Setup the playing screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
@@ -46,7 +46,10 @@ pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
 
     // If we're awaiting round start, we need to start the round first
     if let Some(round_phase) = game.round_phase() {
-        if matches!(round_phase, glitch_bomb::round::RoundPhase::AwaitingStart(_)) {
+        if matches!(
+            round_phase,
+            glitch_bomb::round::RoundPhase::AwaitingStart(_)
+        ) {
             // The game will auto-start the round
         }
     }
@@ -99,7 +102,7 @@ pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
         });
 }
 
-fn spawn_top_bar(parent: &mut ChildSpawner, game: &CoreGame) {
+fn spawn_top_bar(parent: &mut ChildSpawnerCommands, game: &CoreGame) {
     parent
         .spawn((Node {
             width: Val::Percent(100.0),
@@ -111,27 +114,25 @@ fn spawn_top_bar(parent: &mut ChildSpawner, game: &CoreGame) {
         },))
         .with_children(|bar| {
             // Round/Level info
-            bar.spawn((
-                Node {
-                    flex_direction: FlexDirection::Row,
-                    column_gap: spacing::MEDIUM,
-                    ..default()
-                },
-            ))
-            .with_children(|left| {
-                let round = game.current_round().map(|r| r.value()).unwrap_or(1);
-                let level = game.current_level().map(|l| l.value()).unwrap_or(1);
+            bar.spawn((Node {
+                flex_direction: FlexDirection::Row,
+                column_gap: spacing::MEDIUM,
+                ..default()
+            },))
+                .with_children(|left| {
+                    let round = game.current_round().map(|r| r.value()).unwrap_or(1);
+                    let level = game.current_level().map(|l| l.value()).unwrap_or(1);
 
-                left.spawn((
-                    Text::new(format!("Round {} - Level {}", round, level)),
-                    TextFont {
-                        font_size: font_sizes::SUBHEADING,
-                        ..default()
-                    },
-                    TextColor(colors::TEXT_PRIMARY),
-                    RoundLevelDisplay,
-                ));
-            });
+                    left.spawn((
+                        Text::new(format!("Round {} - Level {}", round, level)),
+                        TextFont {
+                            font_size: font_sizes::SUBHEADING,
+                            ..default()
+                        },
+                        TextColor(colors::TEXT_PRIMARY),
+                        RoundLevelDisplay,
+                    ));
+                });
 
             // Moon Rocks
             bar.spawn((
@@ -169,7 +170,7 @@ fn spawn_top_bar(parent: &mut ChildSpawner, game: &CoreGame) {
         });
 }
 
-fn spawn_stats_panel(parent: &mut ChildSpawner, game: &CoreGame) {
+fn spawn_stats_panel(parent: &mut ChildSpawnerCommands, game: &CoreGame) {
     parent
         .spawn((
             Node {
@@ -264,7 +265,7 @@ fn spawn_stats_panel(parent: &mut ChildSpawner, game: &CoreGame) {
         });
 }
 
-fn spawn_progress_bar(parent: &mut ChildSpawner, current: u32, max: u32) {
+fn spawn_progress_bar(parent: &mut ChildSpawnerCommands, current: u32, max: u32) {
     let progress = (current as f32 / max as f32).min(1.0);
 
     parent
@@ -294,7 +295,7 @@ fn spawn_progress_bar(parent: &mut ChildSpawner, current: u32, max: u32) {
 }
 
 fn spawn_stat_box(
-    parent: &mut ChildSpawner,
+    parent: &mut ChildSpawnerCommands,
     label: &str,
     value: String,
     color: Color,
@@ -328,7 +329,7 @@ fn spawn_stat_box(
         });
 }
 
-fn spawn_draw_button(parent: &mut ChildSpawner) {
+fn spawn_draw_button(parent: &mut ChildSpawnerCommands) {
     parent
         .spawn((
             Button,
@@ -476,7 +477,7 @@ pub fn handle_input(
 
 /// Marker for continue button on level lost screen
 #[derive(Component)]
-struct LevelLostContinueButton;
+pub(crate) struct LevelLostContinueButton;
 
 /// Setup the level lost screen
 pub fn setup_level_lost(mut commands: Commands, game: Res<CoreGame>) {
@@ -485,9 +486,10 @@ pub fn setup_level_lost(mut commands: Commands, game: Res<CoreGame>) {
     let (title, message) = if let Some(phase) = game.level_phase() {
         match phase {
             glitch_bomb::level::LevelPhase::Dead(_) => ("YOU DIED!", "A bomb was your undoing..."),
-            glitch_bomb::level::LevelPhase::BagDepleted(_) => {
-                ("BAG DEPLETED!", "Not enough points to reach the milestone...")
-            }
+            glitch_bomb::level::LevelPhase::BagDepleted(_) => (
+                "BAG DEPLETED!",
+                "Not enough points to reach the milestone...",
+            ),
             _ => ("ROUND LOST", "Better luck next time..."),
         }
     } else {

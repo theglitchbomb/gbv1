@@ -1,6 +1,6 @@
 //! Game over screen - shows final results and allows restarting.
 
-use bevy::ecs::hierarchy::ChildSpawner;
+use bevy::ecs::hierarchy::ChildSpawnerCommands;
 use bevy::ecs::message::MessageWriter;
 use bevy::prelude::*;
 
@@ -10,7 +10,7 @@ use crate::ui::widgets::ScreenElement;
 
 /// Marker for play again button
 #[derive(Component)]
-struct PlayAgainButton;
+pub(crate) struct PlayAgainButton;
 
 /// Setup the game over screen
 pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
@@ -240,7 +240,7 @@ pub fn setup(mut commands: Commands, game: Res<CoreGame>) {
         });
 }
 
-fn spawn_stat(parent: &mut ChildSpawner, label: &str, value: String) {
+fn spawn_stat(parent: &mut ChildSpawnerCommands, label: &str, value: String) {
     parent
         .spawn((Node {
             flex_direction: FlexDirection::Column,

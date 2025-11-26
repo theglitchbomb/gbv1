@@ -1,6 +1,6 @@
 //! Reusable UI widgets and components.
 
-use bevy::ecs::hierarchy::{ChildOf, RelatedSpawnerCommands};
+use bevy::ecs::hierarchy::ChildSpawnerCommands;
 use bevy::prelude::*;
 
 use super::styles::{colors, font_sizes};
@@ -96,7 +96,7 @@ pub fn spawn_label<'a>(
 }
 
 /// Spawn a panel container
-pub fn spawn_panel<'a>(commands: &'a mut Commands, children: impl FnOnce(&mut RelatedSpawnerCommands<ChildOf>)) -> Entity {
+pub fn spawn_panel<'a>(commands: &'a mut Commands, children: impl FnOnce(&mut ChildSpawnerCommands)) -> Entity {
     commands
         .spawn((
             Node {
